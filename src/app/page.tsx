@@ -52,6 +52,16 @@ export default async function HomePage() {
           </div>
           <Card className="p-4 text-foreground">
             <form action="/jadwal" className="grid gap-3">
+              <fieldset className="grid grid-cols-2 gap-2">
+                <label className="flex items-center gap-2 rounded-md border px-3 py-2 text-sm">
+                  <input type="radio" name="jenis" value="sj" defaultChecked />
+                  Sekali jalan
+                </label>
+                <label className="flex items-center gap-2 rounded-md border px-3 py-2 text-sm">
+                  <input type="radio" name="jenis" value="pp" />
+                  Pulang-pergi
+                </label>
+              </fieldset>
               <label className="text-sm">Dari
                 <select name="asal" className="mt-1 h-10 w-full rounded-md border bg-background px-2">
                   <option value="">Semua kota</option>
@@ -64,8 +74,11 @@ export default async function HomePage() {
                   {cities.map((city) => <option key={city}>{city}</option>)}
                 </select>
               </label>
-              <label className="text-sm">Tanggal
+              <label className="text-sm">Tanggal pergi
                 <input type="date" name="tanggal" className="mt-1 h-10 w-full rounded-md border bg-background px-2" />
+              </label>
+              <label className="text-sm">Tanggal pulang
+                <input type="date" name="tanggal_pulang" className="mt-1 h-10 w-full rounded-md border bg-background px-2" />
               </label>
               <Button type="submit" className="bg-coral text-white hover:bg-coral/90">Lihat keberangkatan</Button>
             </form>
