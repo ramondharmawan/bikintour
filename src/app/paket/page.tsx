@@ -1,4 +1,5 @@
 import Link from "next/link"
+import { Button } from "@/components/ui/button"
 import { rupiah } from "@/lib/format"
 import { createClient } from "@/lib/supabase/server"
 
@@ -21,8 +22,17 @@ export default async function PackagesPage() {
   }
   return (
     <div className="mx-auto max-w-6xl px-4 py-8">
-      <h1 className="font-display text-4xl">Paket tour</h1>
-      <p className="mt-2 max-w-2xl text-sm text-muted-foreground">Paket adalah konten perjalanan. Tiket boat tetap dipesan dari jadwal yang terbit, dengan harga dan kuota sendiri.</p>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="font-display text-4xl">Paket tour</h1>
+          <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
+            Paket adalah konten perjalanan. Tiket boat tetap dipesan dari jadwal yang terbit, dengan harga dan kuota sendiri.
+          </p>
+        </div>
+        <Button asChild className="bg-coral text-white hover:bg-coral/90">
+          <Link href="/paket/ai">Buat paket AI</Link>
+        </Button>
+      </div>
       <div className="mt-6 grid gap-3 md:grid-cols-3">
         {(data ?? []).length === 0 ? <p>Belum ada paket yang diterbitkan.</p> : null}
         {(data ?? []).map((item) => (

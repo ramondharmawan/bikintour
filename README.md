@@ -33,6 +33,10 @@ Pembulatan setengah ke atas: `(nominal × basis poin + 5000) / 10000`. Aturan aw
 
 Verifikasi daftar akun dan undangan tim dikirim lewat Resend. Set `RESEND_API_KEY`, opsional `RESEND_FROM_EMAIL`, dan `APP_BASE_URL` (alamat publik aplikasi untuk tautan di email).
 
+## Paket AI
+
+Halaman `/paket/ai` menyusun itinerary lewat OpenRouter, berpijak pada pelabuhan, paket katalog, dan jadwal boat yang terbit. Butuh akun masuk; maksimal 5 rencana per jam. Set `OPENROUTER_API_KEY` (opsional `OPENROUTER_MODEL`, default `openai/gpt-4o-mini`). Tanpa kunci, aplikasi memakai rencana contoh lokal.
+
 ## Pembayaran dan pencairan
 
 Pembayaran pelanggan dicatat manual oleh admin platform (`platform_manual`). Tidak ada tombol simulasi lunas untuk pelanggan, dan tidak ada payment gateway. Operator tidak dapat menandai pembayaran pelanggan menjadi lunas.

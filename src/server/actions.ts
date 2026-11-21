@@ -13,6 +13,7 @@ import {
   verificationEmailHtml,
 } from "@/lib/email"
 import { witaInputToIso } from "@/lib/format"
+import { generateAiTourPlan } from "@/lib/openrouter"
 import { safePath } from "@/lib/session"
 import { createClient } from "@/lib/supabase/server"
 
@@ -454,6 +455,77 @@ export async function savePackage(formData: FormData) {
   })
   if (error) go("/admin/paket", message(error))
   go("/admin/paket", undefined, "Paket tersimpan di katalog yang sama dengan situs publik.")
+}
+
+export async function createAiTour(formData: FormData) {
+  const supabase = await createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+  if (!user) redirect(`/masuk?next=${encodeURIComponent("/paket/ai")}`)
+
+  const origin = String(formData.get("origin") || "").trim()
+  const destination = String(formData.get("destination") || "").trim()
+  const days = Number(formData.get("days") || 0)
+  const travelers = Number(formData.get("travelers") || 0)
+  const budgetRaw = String(formData.get("budget_idr") || "").replace(/\D/g, "")
+  const budgetIdr = budgetRaw ? Number(budgetRaw) : null
+  const interests = String(formData.get("interests") || "").trim()
+
+  if (!origin || !destination) go("/paket/ai", "Isi kota asal dan tujuan.")
+  if (!Number.isFinite(days) || days < 1 || days > 14) go("/paket/ai", "Durasi harus 1–14 hari.")
+  if (!Number.isFinite(travelers) || travelers < 1 || travelers > 20) go("/paket/ai", "Penumpang harus 1–20 orang.")
+
+  const { data: allowed, error: allowError } = await supabase.rpc("can_generate_ai_tour")
+  if (allowError) go("/paket/ai", message(allowError))
+  if (!allowed) go("/paket/ai", "Batas 5 paket AI per jam. Coba lagi nanti.")
+
+  const since = new Date().toISOString()
+  const [{ data: ports }, { data: packages }, { data: departures }] = await Promise.all([
+    supabase.from("ports").select("city, name").eq("is_active", true).order("city").limit(40),
+    supabase
+      .from("tour_packages")
+      .select("title, summary, price_idr, duration_label")
+      .eq("is_published", true)
+      .order("title")
+      .limit(8),
+    supabase
+      .from("public_departures")
+      .select("id, origin_city, destination_city, depart_at, brand_name, boat_name, adult_price_idr, seats_left")
+      .gte("depart_at", since)
+      .order("depart_at")
+      .limit(24),
+  ])
+
+  let generated
+  try {
+    generated = await generateAiTourPlan({
+      origin,
+      destination,
+      days,
+      travelers,
+      budgetIdr,
+      interests,
+      ports: ports ?? [],
+      packages: packages ?? [],
+      departures: departures ?? [],
+    })
+  } catch (error) {
+    go("/paket/ai", error instanceof Error ? error.message : "Gagal menyusun paket AI.")
+  }
+
+  const { data: planId, error } = await supabase.rpc("save_ai_tour_plan", {
+    p_origin: origin,
+    p_destination: destination,
+    p_days: days,
+    p_travelers: travelers,
+    p_budget: budgetIdr ?? 0,
+    p_interests: interests,
+    p_plan: generated.plan,
+    p_model: generated.model,
+  })
+  if (error || !planId) go("/paket/ai", message(error))
+  redirect(`/paket/ai/${planId}`)
 }
 
 export async function inviteMember(formData: FormData) {

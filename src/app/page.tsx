@@ -115,7 +115,12 @@ export default async function HomePage() {
       </section>
 
       <section className="mx-auto max-w-6xl px-4 pb-4">
-        <h2 className="font-display text-3xl">Paket tour</h2>
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <h2 className="font-display text-3xl">Paket tour</h2>
+          <Link href="/paket/ai" className="text-sm underline">
+            Buat paket AI
+          </Link>
+        </div>
         <div className="mt-4 grid gap-3 md:grid-cols-3">
           {(packages ?? []).map((item) => (
             <Link key={item.slug} href={`/paket/${item.slug}`} className="rounded-2xl border bg-card p-4">
