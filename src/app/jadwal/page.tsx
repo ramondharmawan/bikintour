@@ -53,7 +53,10 @@ function TripCard({
   action: { href: string; label: string; primary?: boolean }
 }) {
   return (
-    <article className="grid gap-3 rounded-2xl border bg-card p-4 md:grid-cols-[1.4fr_1fr_auto] md:items-center">
+    <a
+      href={action.href}
+      className="relative z-10 grid gap-3 rounded-2xl border bg-card p-4 transition hover:border-sea focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:grid-cols-[1.4fr_1fr_auto] md:items-center"
+    >
       <div>
         <p className="font-display text-2xl">
           {trip.origin_name} → {trip.destination_name}
@@ -70,18 +73,15 @@ function TripCard({
       </div>
       <div className="flex flex-col items-start gap-2 md:items-end">
         <p className="font-medium">{rupiah(trip.adult_price_idr)}</p>
-        <Link
-          href={action.href}
-          className={`inline-flex h-9 items-center justify-center rounded-md px-4 text-sm font-medium ${
-            action.primary
-              ? "bg-coral text-white hover:bg-coral/90"
-              : "border bg-background hover:bg-secondary"
+        <span
+          className={`inline-flex h-10 min-w-28 items-center justify-center rounded-md px-4 text-sm font-medium ${
+            action.primary ? "bg-coral text-white" : "border bg-background"
           }`}
         >
           {action.label}
-        </Link>
+        </span>
       </div>
-    </article>
+    </a>
   )
 }
 

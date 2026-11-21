@@ -2,7 +2,6 @@
 
 import { useMemo, useState } from "react"
 import { Button } from "@/components/ui/button"
-import { Label } from "@/components/ui/label"
 
 type Props = {
   cities: string[]
@@ -30,53 +29,51 @@ export function ScheduleSearchForm({ cities, defaults }: Props) {
   }
 
   return (
-    <form method="get" action="/jadwal" className="space-y-4 rounded-2xl border bg-card p-4 shadow-sm">
-      <fieldset className="space-y-2">
-        <legend className="text-sm font-medium">Jenis pembelian</legend>
-        <div className="flex flex-wrap gap-2">
-          <label
-            className={`cursor-pointer rounded-md px-4 py-2 text-sm transition ${
-              jenis === "sj" ? "bg-sea text-primary-foreground" : "border bg-background hover:bg-secondary"
-            }`}
-          >
+    <form method="get" action="/jadwal" className="relative z-10 space-y-5 rounded-2xl border bg-card p-4 shadow-sm md:p-5">
+      <fieldset className="relative z-20 space-y-2 border-b border-border/70 pb-4">
+        <legend className="px-0 text-sm font-medium">Jenis pembelian</legend>
+        <div className="mt-2 grid max-w-md grid-cols-2 gap-2">
+          <label className="relative block cursor-pointer">
             <input
               type="radio"
               name="jenis"
               value="sj"
-              className="sr-only"
               checked={jenis === "sj"}
               onChange={() => setJenis("sj")}
+              className="peer sr-only"
             />
-            Sekali jalan
+            <span className="flex h-11 items-center justify-center rounded-md border text-sm peer-checked:border-sea peer-checked:bg-sea peer-checked:text-primary-foreground peer-focus-visible:ring-2 peer-focus-visible:ring-ring">
+              Sekali jalan
+            </span>
           </label>
-          <label
-            className={`cursor-pointer rounded-md px-4 py-2 text-sm transition ${
-              jenis === "pp" ? "bg-sea text-primary-foreground" : "border bg-background hover:bg-secondary"
-            }`}
-          >
+          <label className="relative block cursor-pointer">
             <input
               type="radio"
               name="jenis"
               value="pp"
-              className="sr-only"
               checked={jenis === "pp"}
               onChange={() => setJenis("pp")}
+              className="peer sr-only"
             />
-            Pulang-pergi
+            <span className="flex h-11 items-center justify-center rounded-md border text-sm peer-checked:border-sea peer-checked:bg-sea peer-checked:text-primary-foreground peer-focus-visible:ring-2 peer-focus-visible:ring-ring">
+              Pulang-pergi
+            </span>
           </label>
         </div>
       </fieldset>
 
-      <div className="grid gap-3 md:grid-cols-[1fr_auto_1fr]">
-        <div>
-          <Label htmlFor="asal">Dari</Label>
+      <div className="relative z-10 grid gap-4 sm:grid-cols-2">
+        <div className="space-y-1.5">
+          <label htmlFor="asal" className="text-sm font-medium">
+            Dari
+          </label>
           <select
             id="asal"
             name="asal"
             value={asal}
             onChange={(event) => setAsal(event.target.value)}
             required={jenis === "pp"}
-            className="mt-1 h-11 w-full rounded-md border bg-background px-3"
+            className="h-11 w-full rounded-md border bg-background px-3"
           >
             <option value="">{jenis === "pp" ? "Pilih kota asal" : "Semua kota"}</option>
             {cities.map((city) => (
@@ -86,20 +83,27 @@ export function ScheduleSearchForm({ cities, defaults }: Props) {
             ))}
           </select>
         </div>
-        <div className="flex items-end justify-center pb-0.5">
-          <Button type="button" variant="outline" className="h-11 w-11 px-0" onClick={swapCities} aria-label="Tukar kota">
-            ⇄
-          </Button>
-        </div>
-        <div>
-          <Label htmlFor="tujuan">Ke</Label>
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between gap-2">
+            <label htmlFor="tujuan" className="text-sm font-medium">
+              Ke
+            </label>
+            <button
+              type="button"
+              onClick={swapCities}
+              className="rounded-md border px-2 py-1 text-xs hover:bg-secondary"
+              aria-label="Tukar kota"
+            >
+              Tukar
+            </button>
+          </div>
           <select
             id="tujuan"
             name="tujuan"
             value={tujuan}
             onChange={(event) => setTujuan(event.target.value)}
             required={jenis === "pp"}
-            className="mt-1 h-11 w-full rounded-md border bg-background px-3"
+            className="h-11 w-full rounded-md border bg-background px-3"
           >
             <option value="">{jenis === "pp" ? "Pilih kota tujuan" : "Semua kota"}</option>
             {cities.map((city) => (
@@ -111,9 +115,11 @@ export function ScheduleSearchForm({ cities, defaults }: Props) {
         </div>
       </div>
 
-      <div className={`grid gap-3 ${jenis === "pp" ? "md:grid-cols-2" : "md:grid-cols-1 max-w-sm"}`}>
-        <div>
-          <Label htmlFor="tanggal">Tanggal pergi</Label>
+      <div className={`relative z-10 grid gap-4 ${jenis === "pp" ? "sm:grid-cols-2" : "max-w-sm"}`}>
+        <div className="space-y-1.5">
+          <label htmlFor="tanggal" className="text-sm font-medium">
+            Tanggal pergi
+          </label>
           <input
             id="tanggal"
             type="date"
@@ -124,12 +130,14 @@ export function ScheduleSearchForm({ cities, defaults }: Props) {
               setTanggal(next)
               if (tanggalPulang && next && tanggalPulang < next) setTanggalPulang(next)
             }}
-            className="mt-1 h-11 w-full rounded-md border bg-background px-3"
+            className="h-11 w-full rounded-md border bg-background px-3"
           />
         </div>
         {jenis === "pp" ? (
-          <div>
-            <Label htmlFor="tanggal_pulang">Tanggal pulang (opsional)</Label>
+          <div className="space-y-1.5">
+            <label htmlFor="tanggal_pulang" className="text-sm font-medium">
+              Tanggal pulang (opsional)
+            </label>
             <input
               id="tanggal_pulang"
               type="date"
@@ -137,14 +145,14 @@ export function ScheduleSearchForm({ cities, defaults }: Props) {
               min={minReturn}
               value={tanggalPulang}
               onChange={(event) => setTanggalPulang(event.target.value)}
-              className="mt-1 h-11 w-full rounded-md border bg-background px-3"
+              className="h-11 w-full rounded-md border bg-background px-3"
             />
           </div>
         ) : null}
       </div>
 
-      <div className="flex flex-wrap items-center gap-3">
-        <Button type="submit" className="h-11 min-w-28 bg-coral text-white hover:bg-coral/90">
+      <div className="relative z-10 flex flex-wrap items-center gap-3 pt-1">
+        <Button type="submit" className="h-11 min-w-32 bg-coral text-white hover:bg-coral/90">
           Cari jadwal
         </Button>
         <p className="text-sm text-muted-foreground">
