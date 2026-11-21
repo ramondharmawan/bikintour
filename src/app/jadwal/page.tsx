@@ -1,7 +1,6 @@
 import Link from "next/link"
 import { Flash } from "@/components/flash"
 import { ScheduleSearchForm } from "@/components/schedule-search-form"
-import { Button } from "@/components/ui/button"
 import { rupiah, whenWita } from "@/lib/format"
 import { createClient } from "@/lib/supabase/server"
 
@@ -71,9 +70,16 @@ function TripCard({
       </div>
       <div className="flex flex-col items-start gap-2 md:items-end">
         <p className="font-medium">{rupiah(trip.adult_price_idr)}</p>
-        <Button asChild variant={action.primary ? "default" : "outline"} className={action.primary ? "bg-coral text-white hover:bg-coral/90" : undefined}>
-          <Link href={action.href}>{action.label}</Link>
-        </Button>
+        <Link
+          href={action.href}
+          className={`inline-flex h-9 items-center justify-center rounded-md px-4 text-sm font-medium ${
+            action.primary
+              ? "bg-coral text-white hover:bg-coral/90"
+              : "border bg-background hover:bg-secondary"
+          }`}
+        >
+          {action.label}
+        </Link>
       </div>
     </article>
   )
@@ -101,13 +107,16 @@ export default async function SchedulePage({
     const { data: ports } = await supabase.from("ports").select("city").eq("is_active", true).order("city")
     cities = [...new Set((ports ?? []).map((port) => port.city))]
 
-    const outboundResult = await loadTrips(supabase, {
-      asal: query.asal,
-      tujuan: query.tujuan,
-      tanggal: query.tanggal,
-    })
-    outbound = outboundResult.data
-    error = outboundResult.error
+    const ppReady = jenis !== "pp" || Boolean(query.asal && query.tujuan)
+    if (ppReady) {
+      const outboundResult = await loadTrips(supabase, {
+        asal: query.asal,
+        tujuan: query.tujuan,
+        tanggal: query.tanggal,
+      })
+      outbound = outboundResult.data
+      error = outboundResult.error
+    }
 
     if (selectedOutboundId) {
       selectedOutbound = outbound.find((trip) => trip.id === selectedOutboundId) ?? null
@@ -147,7 +156,8 @@ export default async function SchedulePage({
   }
 
   const pickingReturn = jenis === "pp" && Boolean(selectedOutbound)
-  const emptyOutbound = !pickingReturn && outbound.length === 0
+  const ppNeedsCities = jenis === "pp" && !(query.asal && query.tujuan) && !pickingReturn
+  const emptyOutbound = !pickingReturn && !ppNeedsCities && outbound.length === 0
   const emptyReturn = pickingReturn && returns.length === 0
 
   return (
@@ -178,6 +188,12 @@ export default async function SchedulePage({
           <li className={pickingReturn ? "font-medium text-sea" : "text-muted-foreground"}>2. Pilih tiket pulang</li>
           <li className="text-muted-foreground">3. Isi penumpang & bayar</li>
         </ol>
+      ) : null}
+
+      {ppNeedsCities ? (
+        <div className="rounded-2xl border border-dashed bg-card/60 p-4 text-sm text-muted-foreground">
+          Untuk pulang-pergi, pilih kota asal dan tujuan dulu, lalu cari jadwal pergi.
+        </div>
       ) : null}
 
       {pickingReturn && selectedOutbound ? (
@@ -216,7 +232,9 @@ export default async function SchedulePage({
             ))}
           </div>
         </section>
-      ) : (
+      ) : null}
+
+      {!pickingReturn && !ppNeedsCities ? (
         <section className="space-y-3">
           <h2 className="font-display text-2xl">{jenis === "pp" ? "Pilih tiket pergi" : "Hasil pencarian"}</h2>
           {emptyOutbound ? (
@@ -261,7 +279,7 @@ export default async function SchedulePage({
             ))}
           </div>
         </section>
-      )}
+      ) : null}
     </div>
   )
 }

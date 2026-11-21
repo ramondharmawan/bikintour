@@ -30,28 +30,42 @@ export function ScheduleSearchForm({ cities, defaults }: Props) {
   }
 
   return (
-    <form className="space-y-4 rounded-2xl border bg-card p-4 shadow-sm">
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Jenis pembelian">
-        <button
-          type="button"
-          onClick={() => setJenis("sj")}
-          className={`rounded-md px-4 py-2 text-sm transition ${
-            jenis === "sj" ? "bg-sea text-primary-foreground" : "border bg-background hover:bg-secondary"
-          }`}
-        >
-          Sekali jalan
-        </button>
-        <button
-          type="button"
-          onClick={() => setJenis("pp")}
-          className={`rounded-md px-4 py-2 text-sm transition ${
-            jenis === "pp" ? "bg-sea text-primary-foreground" : "border bg-background hover:bg-secondary"
-          }`}
-        >
-          Pulang-pergi
-        </button>
-        <input type="hidden" name="jenis" value={jenis} />
-      </div>
+    <form method="get" action="/jadwal" className="space-y-4 rounded-2xl border bg-card p-4 shadow-sm">
+      <fieldset className="space-y-2">
+        <legend className="text-sm font-medium">Jenis pembelian</legend>
+        <div className="flex flex-wrap gap-2">
+          <label
+            className={`cursor-pointer rounded-md px-4 py-2 text-sm transition ${
+              jenis === "sj" ? "bg-sea text-primary-foreground" : "border bg-background hover:bg-secondary"
+            }`}
+          >
+            <input
+              type="radio"
+              name="jenis"
+              value="sj"
+              className="sr-only"
+              checked={jenis === "sj"}
+              onChange={() => setJenis("sj")}
+            />
+            Sekali jalan
+          </label>
+          <label
+            className={`cursor-pointer rounded-md px-4 py-2 text-sm transition ${
+              jenis === "pp" ? "bg-sea text-primary-foreground" : "border bg-background hover:bg-secondary"
+            }`}
+          >
+            <input
+              type="radio"
+              name="jenis"
+              value="pp"
+              className="sr-only"
+              checked={jenis === "pp"}
+              onChange={() => setJenis("pp")}
+            />
+            Pulang-pergi
+          </label>
+        </div>
+      </fieldset>
 
       <div className="grid gap-3 md:grid-cols-[1fr_auto_1fr]">
         <div>
@@ -61,9 +75,10 @@ export function ScheduleSearchForm({ cities, defaults }: Props) {
             name="asal"
             value={asal}
             onChange={(event) => setAsal(event.target.value)}
+            required={jenis === "pp"}
             className="mt-1 h-11 w-full rounded-md border bg-background px-3"
           >
-            <option value="">Semua kota</option>
+            <option value="">{jenis === "pp" ? "Pilih kota asal" : "Semua kota"}</option>
             {cities.map((city) => (
               <option key={city} value={city}>
                 {city}
@@ -83,9 +98,10 @@ export function ScheduleSearchForm({ cities, defaults }: Props) {
             name="tujuan"
             value={tujuan}
             onChange={(event) => setTujuan(event.target.value)}
+            required={jenis === "pp"}
             className="mt-1 h-11 w-full rounded-md border bg-background px-3"
           >
-            <option value="">Semua kota</option>
+            <option value="">{jenis === "pp" ? "Pilih kota tujuan" : "Semua kota"}</option>
             {cities.map((city) => (
               <option key={city} value={city}>
                 {city}
@@ -113,7 +129,7 @@ export function ScheduleSearchForm({ cities, defaults }: Props) {
         </div>
         {jenis === "pp" ? (
           <div>
-            <Label htmlFor="tanggal_pulang">Tanggal pulang</Label>
+            <Label htmlFor="tanggal_pulang">Tanggal pulang (opsional)</Label>
             <input
               id="tanggal_pulang"
               type="date"
@@ -121,7 +137,6 @@ export function ScheduleSearchForm({ cities, defaults }: Props) {
               min={minReturn}
               value={tanggalPulang}
               onChange={(event) => setTanggalPulang(event.target.value)}
-              required
               className="mt-1 h-11 w-full rounded-md border bg-background px-3"
             />
           </div>
