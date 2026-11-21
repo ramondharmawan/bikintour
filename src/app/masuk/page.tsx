@@ -1,0 +1,26 @@
+import Link from "next/link"
+import { Flash } from "@/components/flash"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { safePath } from "@/lib/session"
+import { signIn } from "@/server/actions"
+
+export default async function SignInPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
+  const query = await searchParams
+  return (
+    <div className="mx-auto max-w-md space-y-4 px-4 py-12">
+      <h1 className="font-display text-4xl">Masuk</h1>
+      <Flash error={query.error} ok={query.ok} />
+      <form action={signIn} className="space-y-3 rounded-2xl border bg-card p-4">
+        <input type="hidden" name="next" value={safePath(query.next || "/akun")} />
+        <Label htmlFor="email">Email</Label>
+        <Input id="email" name="email" type="email" required />
+        <Label htmlFor="password">Kata sandi</Label>
+        <Input id="password" name="password" type="password" required minLength={6} />
+        <Button type="submit" className="w-full">Masuk</Button>
+      </form>
+      <p className="text-sm">Belum punya akun? <Link className="underline" href="/daftar">Daftar</Link></p>
+    </div>
+  )
+}

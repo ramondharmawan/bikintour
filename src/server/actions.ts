@@ -1,0 +1,491 @@
+"use server"
+
+import { revalidatePath } from "next/cache"
+import { cookies } from "next/headers"
+import { redirect } from "next/navigation"
+import { witaInputToIso } from "@/lib/format"
+import { safePath } from "@/lib/session"
+import { createClient } from "@/lib/supabase/server"
+
+function go(path: string, error?: string, ok?: string): never {
+  const params = new URLSearchParams()
+  if (error) params.set("error", error)
+  if (ok) params.set("ok", ok)
+  const q = params.toString()
+  redirect(q ? `${path}?${q}` : path)
+}
+
+function message(error: { message: string } | null) {
+  return error?.message ?? "Terjadi kesalahan."
+}
+
+export async function signIn(formData: FormData) {
+  const next = String(formData.get("next") || "/akun")
+  const supabase = await createClient()
+  const { error } = await supabase.auth.signInWithPassword({
+    email: String(formData.get("email") || ""),
+    password: String(formData.get("password") || ""),
+  })
+  if (error) go("/masuk", "Email atau kata sandi tidak cocok.")
+  redirect(safePath(next))
+}
+
+export async function signUp(formData: FormData) {
+  const supabase = await createClient()
+  const email = String(formData.get("email") || "")
+  const password = String(formData.get("password") || "")
+  const fullName = String(formData.get("full_name") || "")
+  const { error } = await supabase.auth.signUp({
+    email,
+    password,
+    options: { data: { full_name: fullName, phone: String(formData.get("phone") || "") } },
+  })
+  if (error) go("/daftar", error.message)
+  const sign = await supabase.auth.signInWithPassword({ email, password })
+  if (sign.error) go("/masuk", "Akun dibuat. Masuk dengan email tersebut.")
+  redirect("/akun")
+}
+
+export async function signOut() {
+  const supabase = await createClient()
+  await supabase.auth.signOut()
+  redirect("/")
+}
+
+export async function claimAdmin() {
+  const supabase = await createClient()
+  const { error } = await supabase.rpc("claim_first_platform_admin")
+  if (error) go("/akun", message(error))
+  go("/admin", undefined, "Anda menjadi admin platform pertama.")
+}
+
+export async function registerOperator(formData: FormData) {
+  const supabase = await createClient()
+  const { error } = await supabase.rpc("register_operator", {
+    p_legal: String(formData.get("legal_name") || ""),
+    p_brand: String(formData.get("brand_name") || ""),
+    p_phone: String(formData.get("phone") || ""),
+    p_email: String(formData.get("email") || ""),
+    p_description: String(formData.get("description") || ""),
+  })
+  if (error) go("/daftar/mitra", message(error))
+  go("/operator", undefined, "Pengajuan mitra terkirim dan menunggu tinjauan.")
+}
+
+export async function chooseOperator(formData: FormData) {
+  const jar = await cookies()
+  jar.set("bt_operator", String(formData.get("operator_id") || ""), { path: "/", httpOnly: true, sameSite: "lax" })
+  redirect(safePath(String(formData.get("next") || "/operator"), "/operator"))
+}
+
+export async function updateProfile(formData: FormData) {
+  const supabase = await createClient()
+  const { data } = await supabase.auth.getUser()
+  if (!data.user) go("/masuk")
+  const { error } = await supabase
+    .from("profiles")
+    .update({ full_name: String(formData.get("full_name") || ""), phone: String(formData.get("phone") || "") })
+    .eq("id", data.user.id)
+  if (error) go("/akun", message(error))
+  go("/akun", undefined, "Profil disimpan.")
+}
+
+export async function placeBooking(formData: FormData) {
+  const supabase = await createClient()
+  const { data } = await supabase.auth.getUser()
+  if (!data.user) go(`/masuk?next=/jadwal/${formData.get("departure_id")}`)
+  const passengers = readPassengers(formData)
+  const legs = [
+    { departure_id: String(formData.get("departure_id")), passengers },
+  ]
+  const returnId = String(formData.get("return_departure") || "")
+  if (returnId) legs.push({ departure_id: returnId, passengers })
+  const expected = Number(formData.get("expected_total") || 0)
+  const { data: bookingId, error } = await supabase.rpc("create_booking", {
+    p_legs: legs,
+    p_contact_name: String(formData.get("contact_name") || ""),
+    p_contact_email: String(formData.get("contact_email") || ""),
+    p_contact_phone: String(formData.get("contact_phone") || ""),
+    p_expected_total: expected,
+  })
+  if (error || !bookingId) go(`/jadwal/${formData.get("departure_id")}`, message(error))
+  redirect(`/akun/pesanan/${bookingId}`)
+}
+
+function readPassengers(formData: FormData) {
+  const count = Number(formData.get("passenger_count") || 0)
+  const passengers = []
+  for (let i = 0; i < count; i += 1) {
+    passengers.push({
+      name: String(formData.get(`passenger_name_${i}`) || ""),
+      type: String(formData.get(`passenger_type_${i}`) || "adult"),
+    })
+  }
+  return passengers
+}
+
+export async function simulatePayment(formData: FormData) {
+  const id = String(formData.get("booking_id"))
+  const supabase = await createClient()
+  const { error } = await supabase.rpc("confirm_booking_payment", {
+    p_booking: id,
+    p_method: "platform_simulation",
+    p_reference: `sim-${Date.now()}`,
+  })
+  if (error) go(`/akun/pesanan/${id}`, message(error))
+  go(`/akun/pesanan/${id}`, undefined, "Pembayaran simulasi platform tercatat. Ini bukan gateway nyata.")
+}
+
+export async function saveBoat(formData: FormData) {
+  const supabase = await createClient()
+  const payload = {
+    operator_id: String(formData.get("operator_id")),
+    name: String(formData.get("name") || ""),
+    description: String(formData.get("description") || ""),
+    passenger_capacity: Number(formData.get("passenger_capacity") || 0),
+    facilities: String(formData.get("facilities") || "")
+      .split(",")
+      .map((item) => item.trim())
+      .filter(Boolean),
+    baggage_policy: String(formData.get("baggage_policy") || ""),
+    safety_info: String(formData.get("safety_info") || ""),
+    is_active: formData.get("is_active") === "on",
+  }
+  const id = String(formData.get("id") || "")
+  const query = id
+    ? supabase.from("boats").update(payload).eq("id", id)
+    : supabase.from("boats").insert(payload)
+  const { error } = await query
+  const back = String(formData.get("back") || "/operator/boat")
+  if (error) go(back, message(error))
+  revalidatePath(back)
+  go(back, undefined, "Boat disimpan.")
+}
+
+export async function saveRoute(formData: FormData) {
+  const supabase = await createClient()
+  const payload = {
+    operator_id: String(formData.get("operator_id")),
+    origin_port_id: String(formData.get("origin_port_id")),
+    destination_port_id: String(formData.get("destination_port_id")),
+    name: String(formData.get("name") || ""),
+    duration_minutes: Number(formData.get("duration_minutes") || 0),
+    is_active: formData.get("is_active") === "on",
+  }
+  const { error } = await supabase.from("routes").insert(payload)
+  const back = String(formData.get("back") || "/operator/rute")
+  if (error) go(back, message(error))
+  go(back, undefined, "Rute disimpan.")
+}
+
+export async function saveDeparture(formData: FormData) {
+  const supabase = await createClient()
+  const depart = new Date(witaInputToIso(String(formData.get("depart_at") || "")))
+  const arrive = new Date(witaInputToIso(String(formData.get("arrive_at") || "")))
+  const cutoffHours = Number(formData.get("cutoff_hours") || 2)
+  const payload = {
+    operator_id: String(formData.get("operator_id")),
+    boat_id: String(formData.get("boat_id")),
+    route_id: String(formData.get("route_id")),
+    depart_at: depart.toISOString(),
+    arrive_at: arrive.toISOString(),
+    capacity: Number(formData.get("capacity") || 0),
+    sell_quota: Number(formData.get("sell_quota") || 0),
+    booking_cutoff_at: new Date(depart.getTime() - cutoffHours * 3600_000).toISOString(),
+    status: String(formData.get("status") || "draft"),
+    notes: String(formData.get("notes") || ""),
+  }
+  const { error } = await supabase.from("departures").insert(payload)
+  const back = String(formData.get("back") || "/operator/jadwal")
+  if (error) go(back, message(error))
+  go(back, undefined, "Jadwal disimpan.")
+}
+
+export async function saveFare(formData: FormData) {
+  const supabase = await createClient()
+  const payload = {
+    operator_id: String(formData.get("operator_id")),
+    route_id: String(formData.get("route_id")),
+    valid_from: String(formData.get("valid_from")),
+    valid_to: String(formData.get("valid_to") || "") || null,
+    adult_price_idr: Number(formData.get("adult_price_idr") || 0),
+    child_price_idr: Number(formData.get("child_price_idr") || 0),
+    infant_price_idr: Number(formData.get("infant_price_idr") || 0),
+    infant_policy: String(formData.get("infant_policy") || ""),
+    infant_consumes_seat: formData.get("infant_consumes_seat") === "on",
+    max_infants_per_adult: Number(formData.get("max_infants_per_adult") || 1),
+    cancel_policy: String(formData.get("cancel_policy") || ""),
+    reschedule_policy: String(formData.get("reschedule_policy") || ""),
+    is_active: true,
+  }
+  const { error } = await supabase.from("fare_rules").insert(payload)
+  const back = String(formData.get("back") || "/operator/harga")
+  if (error) go(back, message(error))
+  go(back, undefined, "Harga disimpan. Pesanan lama tidak berubah.")
+}
+
+export async function saveOperatorProfile(formData: FormData) {
+  const supabase = await createClient()
+  const id = String(formData.get("operator_id"))
+  const { error } = await supabase
+    .from("operators")
+    .update({
+      legal_name: String(formData.get("legal_name") || ""),
+      brand_name: String(formData.get("brand_name") || ""),
+      email: String(formData.get("email") || ""),
+      phone: String(formData.get("phone") || ""),
+      whatsapp: String(formData.get("whatsapp") || ""),
+      address: String(formData.get("address") || ""),
+      description: String(formData.get("description") || ""),
+    })
+    .eq("id", id)
+  if (error) go("/operator/profil", message(error))
+  go("/operator/profil", undefined, "Profil bisnis disimpan.")
+}
+
+export async function createOperator(formData: FormData) {
+  const supabase = await createClient()
+  const brand = String(formData.get("brand_name") || "")
+  const slug = brand
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "")
+    .slice(0, 40) || `operator-${Date.now()}`
+  const { error } = await supabase.from("operators").insert({
+    legal_name: String(formData.get("legal_name") || ""),
+    brand_name: brand,
+    slug: `${slug}-${Math.random().toString(36).slice(2, 6)}`,
+    status: "draft",
+    email: String(formData.get("email") || ""),
+    phone: String(formData.get("phone") || ""),
+    description: String(formData.get("description") || ""),
+  })
+  if (error) go("/admin/operator", message(error))
+  go("/admin/operator", undefined, "Profil operator dibuat. Undang akun pemilik saat sudah siap.")
+}
+
+export async function setOperatorStatus(formData: FormData) {
+  const supabase = await createClient()
+  const { error } = await supabase
+    .from("operators")
+    .update({
+      status: String(formData.get("status")),
+      status_reason: String(formData.get("status_reason") || "") || null,
+    })
+    .eq("id", String(formData.get("operator_id")))
+  if (error) go("/admin/operator", message(error))
+  go("/admin/operator", undefined, "Status operator diperbarui dan tercatat di audit.")
+}
+
+export async function savePort(formData: FormData) {
+  const supabase = await createClient()
+  const { error } = await supabase.from("ports").insert({
+    name: String(formData.get("name") || ""),
+    city: String(formData.get("city") || ""),
+    province: String(formData.get("province") || ""),
+    code: String(formData.get("code") || "") || null,
+  })
+  if (error) go("/admin/pelabuhan", message(error))
+  go("/admin/pelabuhan", undefined, "Pelabuhan masuk ke master.")
+}
+
+export async function requestPort(formData: FormData) {
+  const supabase = await createClient()
+  const { error } = await supabase.from("port_requests").insert({
+    operator_id: String(formData.get("operator_id")),
+    name: String(formData.get("name") || ""),
+    city: String(formData.get("city") || ""),
+    province: String(formData.get("province") || ""),
+    note: String(formData.get("note") || ""),
+  })
+  if (error) go("/operator/rute", message(error))
+  go("/operator/rute", undefined, "Usulan pelabuhan dikirim ke admin.")
+}
+
+export async function reviewPort(formData: FormData) {
+  const supabase = await createClient()
+  const { error } = await supabase.rpc("review_port_request", {
+    p_id: String(formData.get("id")),
+    p_approve: formData.get("approve") === "yes",
+    p_note: String(formData.get("note") || ""),
+  })
+  if (error) go("/admin/pelabuhan", message(error))
+  go("/admin/pelabuhan", undefined, "Pengajuan pelabuhan diproses.")
+}
+
+export async function saveCommission(formData: FormData) {
+  const supabase = await createClient()
+  const operator = String(formData.get("operator_id") || "")
+  const { error } = await supabase.from("commission_rules").insert({
+    operator_id: operator || null,
+    commission_bps: Number(formData.get("commission_bps") || 0),
+    service_fee_bps: Number(formData.get("service_fee_bps") || 0),
+    service_fee_flat_idr: Number(formData.get("service_fee_flat_idr") || 0),
+    valid_from: String(formData.get("valid_from")),
+  })
+  if (error) go("/admin/komisi", message(error))
+  go("/admin/komisi", undefined, "Aturan komisi baru berlaku untuk pesanan berikutnya.")
+}
+
+export async function checkIn(formData: FormData) {
+  const supabase = await createClient()
+  const { error } = await supabase.rpc("check_in_ticket", {
+    p_code: String(formData.get("ticket_code") || ""),
+    p_departure: String(formData.get("departure_id")),
+    p_method: String(formData.get("method") || "code"),
+  })
+  if (error) go("/operator/checkin", message(error))
+  go("/operator/checkin", undefined, "Check-in tercatat. Tiket yang sama tidak bisa dipakai lagi.")
+}
+
+export async function submitChange(formData: FormData) {
+  const supabase = await createClient()
+  const depart = String(formData.get("proposed_depart_at") || "")
+  const arrive = String(formData.get("proposed_arrive_at") || "")
+  const { error } = await supabase.rpc("submit_change_request", {
+    p_departure: String(formData.get("departure_id")),
+    p_type: String(formData.get("request_type")),
+    p_depart: depart ? witaInputToIso(depart) : null,
+    p_arrive: arrive ? witaInputToIso(arrive) : null,
+    p_boat: String(formData.get("proposed_boat_id") || "") || null,
+    p_reason: String(formData.get("reason") || ""),
+  })
+  if (error) go("/operator/perubahan", message(error))
+  go("/operator/perubahan", undefined, "Pengajuan tercatat. Perubahan pada pesanan aktif menunggu admin.")
+}
+
+export async function reviewChange(formData: FormData) {
+  const supabase = await createClient()
+  const { error } = await supabase.rpc("review_change_request", {
+    p_id: String(formData.get("id")),
+    p_approve: formData.get("approve") === "yes",
+    p_note: String(formData.get("note") || ""),
+  })
+  if (error) go("/admin/perubahan", message(error))
+  go("/admin/perubahan", undefined, "Keputusan perubahan disimpan dan pelanggan diberi notifikasi.")
+}
+
+export async function buildSettlement(formData: FormData) {
+  const supabase = await createClient()
+  const { error } = await supabase.rpc("build_settlement", {
+    p_operator: String(formData.get("operator_id")),
+    p_start: String(formData.get("period_start")),
+    p_end: String(formData.get("period_end")),
+  })
+  if (error) go("/admin/settlement", message(error))
+  go("/admin/settlement", undefined, "Settlement disusun dari transaksi yang belum pernah dihitung.")
+}
+
+export async function markSettlementPaid(formData: FormData) {
+  const supabase = await createClient()
+  const { error } = await supabase.rpc("mark_settlement_paid", {
+    p_id: String(formData.get("id")),
+    p_reference: String(formData.get("reference") || ""),
+    p_note: String(formData.get("note") || ""),
+  })
+  if (error) go("/admin/settlement", message(error))
+  go("/admin/settlement", undefined, "Transfer dicatat. Status baru sekarang sudah dibayar.")
+}
+
+export async function refundItem(formData: FormData) {
+  const supabase = await createClient()
+  const { error } = await supabase.rpc("refund_booking_item", {
+    p_item: String(formData.get("item_id")),
+    p_reason: String(formData.get("reason") || ""),
+  })
+  const back = String(formData.get("back") || "/admin/booking")
+  if (error) go(back, message(error))
+  go(back, undefined, "Refund dicatat. Jika item sudah masuk settlement, penyesuaian dibuat.")
+}
+
+export async function adminBooking(formData: FormData) {
+  const supabase = await createClient()
+  const passengers = readPassengers(formData)
+  const { data, error } = await supabase.rpc("admin_create_booking", {
+    p_legs: [{ departure_id: String(formData.get("departure_id")), passengers }],
+    p_contact_name: String(formData.get("contact_name") || ""),
+    p_contact_email: String(formData.get("contact_email") || ""),
+    p_contact_phone: String(formData.get("contact_phone") || ""),
+    p_customer: String(formData.get("customer_id") || "") || null,
+    p_mark_paid: formData.get("mark_paid") === "on",
+    p_reference: String(formData.get("reference") || "manual-admin"),
+  })
+  if (error) go("/admin/booking", message(error))
+  go("/admin/booking", undefined, `Pesanan manual ${data} dibuat atas nama operator pemilik jadwal.`)
+}
+
+export async function savePackage(formData: FormData) {
+  const supabase = await createClient()
+  const title = String(formData.get("title") || "")
+  const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")
+  const { error } = await supabase.from("tour_packages").insert({
+    operator_id: String(formData.get("operator_id") || "") || null,
+    title,
+    slug: `${slug}-${Math.random().toString(36).slice(2, 6)}`,
+    summary: String(formData.get("summary") || ""),
+    description: String(formData.get("description") || ""),
+    price_idr: Number(formData.get("price_idr") || 0),
+    duration_label: String(formData.get("duration_label") || ""),
+    is_published: formData.get("is_published") === "on",
+  })
+  if (error) go("/admin/paket", message(error))
+  go("/admin/paket", undefined, "Paket tersimpan di katalog yang sama dengan situs publik.")
+}
+
+export async function inviteMember(formData: FormData) {
+  const supabase = await createClient()
+  const { data, error } = await supabase.rpc("create_operator_invite", {
+    p_operator: String(formData.get("operator_id")),
+    p_email: String(formData.get("email") || ""),
+    p_role: String(formData.get("role") || "operator_staff"),
+  })
+  if (error || !data) go("/operator/tim", message(error))
+  go("/operator/tim", undefined, `Bagikan tautan undangan sekali ini: /undang/${data}`)
+}
+
+export async function acceptInvite(formData: FormData) {
+  const token = String(formData.get("token") || "")
+  const supabase = await createClient()
+  const { error } = await supabase.rpc("accept_operator_invite", { p_token: token })
+  if (error) go(`/undang/${token}`, message(error))
+  go("/operator", undefined, "Akun terhubung ke profil operator.")
+}
+
+export async function reviewDocument(formData: FormData) {
+  const supabase = await createClient()
+  const { error } = await supabase.rpc("review_document", {
+    p_id: String(formData.get("id")),
+    p_status: String(formData.get("status")),
+    p_note: String(formData.get("note") || ""),
+  })
+  if (error) go("/admin/operator", message(error))
+  go("/admin/operator", undefined, "Hasil pemeriksaan dokumen disimpan.")
+}
+
+export async function uploadDocument(formData: FormData) {
+  const supabase = await createClient()
+  const operatorId = String(formData.get("operator_id"))
+  const file = formData.get("file")
+  if (!(file instanceof File) || file.size === 0) go("/operator/profil", "Pilih berkas dokumen.")
+  const path = `${operatorId}/${crypto.randomUUID()}-${file.name.replace(/[^a-zA-Z0-9._-]/g, "")}`
+  const bytes = new Uint8Array(await file.arrayBuffer())
+  const stored = await supabase.storage.from("operator-documents").upload(path, bytes, {
+    contentType: file.type || "application/pdf",
+  })
+  if (stored.error) go("/operator/profil", stored.error.message)
+  const { error } = await supabase.from("operator_documents").insert({
+    operator_id: operatorId,
+    doc_type: String(formData.get("doc_type") || "operasional"),
+    storage_path: path,
+    file_name: file.name,
+    uploaded_by: (await supabase.auth.getUser()).data.user?.id,
+  })
+  if (error) go("/operator/profil", message(error))
+  go("/operator/profil", undefined, "Dokumen diunggah. Statusnya belum diperiksa, bukan terverifikasi.")
+}
+
+export async function markRead(formData: FormData) {
+  const supabase = await createClient()
+  await supabase.from("notifications").update({ read_at: new Date().toISOString() }).eq("id", String(formData.get("id")))
+  redirect("/akun")
+}

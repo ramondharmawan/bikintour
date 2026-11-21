@@ -1,0 +1,68 @@
+import { cookies } from "next/headers"
+import { redirect } from "next/navigation"
+import { createClient } from "@/lib/supabase/server"
+
+export type Membership = {
+  operator_id: string
+  role: string
+  brand_name: string
+  status: string
+  permissions: Record<string, boolean>
+}
+
+export type SessionContext = {
+  user_id: string | null
+  platform_role: string | null
+  full_name: string | null
+  can_claim_admin: boolean
+  memberships: Membership[]
+}
+
+export async function getSession() {
+  const supabase = await createClient()
+  const { data } = await supabase.auth.getUser()
+  const user = data.user
+  let ctx: SessionContext | null = null
+  if (user) {
+    const result = await supabase.rpc("session_context")
+    ctx = (result.data as SessionContext | null) ?? null
+  }
+  return { supabase, user, ctx }
+}
+
+export function safePath(value: string, fallback = "/akun") {
+  if (!value.startsWith("/") || value.startsWith("//") || value.includes("\\") || value.includes("://")) return fallback
+  return value
+}
+
+export async function requireUser(next = "/akun") {
+  const session = await getSession()
+  if (!session.user) redirect(`/masuk?next=${encodeURIComponent(next)}`)
+  return { ...session, user: session.user }
+}
+
+export async function requirePlatform(adminOnly = false) {
+  const session = await requireUser("/admin")
+  const role = session.ctx?.platform_role
+  if (!role || (adminOnly && role !== "platform_admin")) redirect("/")
+  return session
+}
+
+export async function requireOperator() {
+  const session = await requireUser("/operator")
+  const memberships = session.ctx?.memberships ?? []
+  const jar = await cookies()
+  const requested = jar.get("bt_operator")?.value
+  const fromMember = memberships.find((item) => item.operator_id === requested) ?? memberships[0]
+  const operatorId = fromMember?.operator_id ?? (session.ctx?.platform_role ? requested : undefined)
+  if (!operatorId) redirect("/daftar/mitra")
+  const membership = memberships.find((item) => item.operator_id === operatorId) ?? null
+  return { ...session, operatorId, membership, asPlatform: Boolean(session.ctx?.platform_role) && !membership }
+}
+
+export function can(membership: Membership | null, permission: string, asPlatform: boolean) {
+  if (asPlatform) return true
+  if (!membership) return false
+  if (membership.role === "operator_owner") return true
+  return Boolean(membership.permissions?.[permission])
+}
