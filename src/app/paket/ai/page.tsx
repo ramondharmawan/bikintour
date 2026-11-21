@@ -25,7 +25,8 @@ export default async function AiTourPage({
     if (user) {
       const { data } = await supabase
         .from("ai_tour_plans")
-        .select("id, plan, created_at")
+        .select("id, plan, model, created_at")
+        .neq("model", "pending")
         .order("created_at", { ascending: false })
         .limit(5)
       recent = (data ?? []).map((row) => ({

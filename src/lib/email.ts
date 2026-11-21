@@ -7,6 +7,19 @@ export function appBaseUrl() {
   return (process.env.APP_BASE_URL || fallback).replace(/\/$/, "")
 }
 
+export function escapeHtml(value: string) {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;")
+}
+
+export function sanitizeEmailSubject(value: string) {
+  return value.replace(/[\r\n\u0000]/g, " ").trim().slice(0, 120)
+}
+
 export function newEmailToken() {
   const token = randomBytes(32).toString("hex")
   const hash = createHash("sha256").update(token).digest("hex")
@@ -21,6 +34,19 @@ function fromAddress() {
   return process.env.RESEND_FROM_EMAIL || `${brand.name} <onboarding@resend.dev>`
 }
 
+function safeAppLink(link: string) {
+  const base = appBaseUrl()
+  try {
+    const url = new URL(link)
+    const allowed = new URL(base)
+    if (url.origin !== allowed.origin) return base
+    if (!url.pathname.startsWith("/")) return base
+    return url.toString()
+  } catch {
+    return base
+  }
+}
+
 export async function sendResendEmail(input: { to: string; subject: string; html: string }) {
   const key = process.env.RESEND_API_KEY
   if (!key) {
@@ -30,7 +56,7 @@ export async function sendResendEmail(input: { to: string; subject: string; html
   const result = await resend.emails.send({
     from: fromAddress(),
     to: input.to,
-    subject: input.subject,
+    subject: sanitizeEmailSubject(input.subject),
     html: input.html,
   })
   if (result.error) {
@@ -40,19 +66,22 @@ export async function sendResendEmail(input: { to: string; subject: string; html
 }
 
 export function verificationEmailHtml(link: string) {
+  const safeLink = escapeHtml(safeAppLink(link))
   return `
     <p>Halo,</p>
-    <p>Konfirmasikan email Anda untuk memakai ${brand.name}.</p>
-    <p><a href="${link}">Verifikasi email</a></p>
+    <p>Konfirmasikan email Anda untuk memakai ${escapeHtml(brand.name)}.</p>
+    <p><a href="${safeLink}">Verifikasi email</a></p>
     <p>Tautan berlaku 24 jam. Jika Anda tidak mendaftar, abaikan email ini.</p>
   `
 }
 
 export function inviteEmailHtml(brandName: string, link: string) {
+  const safeBrand = escapeHtml(brandName.slice(0, 80))
+  const safeLink = escapeHtml(safeAppLink(link))
   return `
     <p>Halo,</p>
-    <p>Anda diundang bergabung ke operator <strong>${brandName}</strong> di ${brand.name}.</p>
-    <p><a href="${link}">Terima undangan</a></p>
+    <p>Anda diundang bergabung ke operator <strong>${safeBrand}</strong> di ${escapeHtml(brand.name)}.</p>
+    <p><a href="${safeLink}">Terima undangan</a></p>
     <p>Masuk atau daftar dulu dengan email yang sama, lalu buka tautan ini.</p>
   `
 }

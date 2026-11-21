@@ -1,7 +1,8 @@
 "use server"
 
+import { createHash } from "node:crypto"
 import { revalidatePath } from "next/cache"
-import { cookies } from "next/headers"
+import { cookies, headers } from "next/headers"
 import { redirect } from "next/navigation"
 import { brand } from "@/lib/brand"
 import {
@@ -9,6 +10,7 @@ import {
   hashEmailToken,
   inviteEmailHtml,
   newEmailToken,
+  sanitizeEmailSubject,
   sendResendEmail,
   verificationEmailHtml,
 } from "@/lib/email"
@@ -29,6 +31,32 @@ function message(error: { message: string } | null) {
   return error?.message ?? "Terjadi kesalahan."
 }
 
+function hashBucket(value: string) {
+  return createHash("sha256").update(value).digest("hex").slice(0, 32)
+}
+
+async function clientIp() {
+  const h = await headers()
+  const forwarded = h.get("x-forwarded-for") || h.get("x-real-ip") || "unknown"
+  return forwarded.split(",")[0]?.trim() || "unknown"
+}
+
+async function enforceRateLimit(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  bucket: string,
+  limit: number,
+  windowSeconds = 3600,
+) {
+  const { data, error } = await supabase.rpc("claim_rate_limit", {
+    p_bucket: bucket,
+    p_limit: limit,
+    p_window_seconds: windowSeconds,
+  })
+  if (error) return { ok: false as const, error: error.message }
+  if (!data) return { ok: false as const, error: "Terlalu banyak percobaan. Coba lagi nanti." }
+  return { ok: true as const }
+}
+
 export async function signIn(formData: FormData) {
   const next = String(formData.get("next") || "/akun")
   const supabase = await createClient()
@@ -45,6 +73,12 @@ export async function signUp(formData: FormData) {
   const email = String(formData.get("email") || "").trim().toLowerCase()
   const password = String(formData.get("password") || "")
   const fullName = String(formData.get("full_name") || "")
+  if (!email || !email.includes("@")) go("/daftar", "Email tidak valid.")
+  const ip = await clientIp()
+  const ipLimit = await enforceRateLimit(supabase, `signup:ip:${hashBucket(ip)}`, 5, 3600)
+  if (!ipLimit.ok) go("/daftar", ipLimit.error)
+  const emailLimit = await enforceRateLimit(supabase, `signup:email:${hashBucket(email)}`, 3, 3600)
+  if (!emailLimit.ok) go("/daftar", emailLimit.error)
   const { data, error } = await supabase.auth.signUp({
     email,
     password,
@@ -463,6 +497,7 @@ export async function createAiTour(formData: FormData) {
     data: { user },
   } = await supabase.auth.getUser()
   if (!user) redirect(`/masuk?next=${encodeURIComponent("/paket/ai")}`)
+  if (!user.email_confirmed_at) go("/paket/ai", "Verifikasi email dulu sebelum memakai paket AI.")
 
   const origin = String(formData.get("origin") || "").trim()
   const destination = String(formData.get("destination") || "").trim()
@@ -476,9 +511,19 @@ export async function createAiTour(formData: FormData) {
   if (!Number.isFinite(days) || days < 1 || days > 14) go("/paket/ai", "Durasi harus 1–14 hari.")
   if (!Number.isFinite(travelers) || travelers < 1 || travelers > 20) go("/paket/ai", "Penumpang harus 1–20 orang.")
 
-  const { data: allowed, error: allowError } = await supabase.rpc("can_generate_ai_tour")
-  if (allowError) go("/paket/ai", message(allowError))
-  if (!allowed) go("/paket/ai", "Batas 5 paket AI per jam. Coba lagi nanti.")
+  const ip = await clientIp()
+  const ipLimit = await enforceRateLimit(supabase, `ai:ip:${hashBucket(ip)}`, 10, 3600)
+  if (!ipLimit.ok) go("/paket/ai", ipLimit.error)
+
+  const { data: planId, error: reserveError } = await supabase.rpc("reserve_ai_tour_plan", {
+    p_origin: origin,
+    p_destination: destination,
+    p_days: days,
+    p_travelers: travelers,
+    p_budget: budgetIdr ?? 0,
+    p_interests: interests,
+  })
+  if (reserveError || !planId) go("/paket/ai", message(reserveError))
 
   const since = new Date().toISOString()
   const [{ data: ports }, { data: packages }, { data: departures }] = await Promise.all([
@@ -511,20 +556,19 @@ export async function createAiTour(formData: FormData) {
       departures: departures ?? [],
     })
   } catch (error) {
+    await supabase.rpc("release_ai_tour_plan", { p_id: planId })
     go("/paket/ai", error instanceof Error ? error.message : "Gagal menyusun paket AI.")
   }
 
-  const { data: planId, error } = await supabase.rpc("save_ai_tour_plan", {
-    p_origin: origin,
-    p_destination: destination,
-    p_days: days,
-    p_travelers: travelers,
-    p_budget: budgetIdr ?? 0,
-    p_interests: interests,
+  const { error } = await supabase.rpc("finalize_ai_tour_plan", {
+    p_id: planId,
     p_plan: generated.plan,
     p_model: generated.model,
   })
-  if (error || !planId) go("/paket/ai", message(error))
+  if (error) {
+    await supabase.rpc("release_ai_tour_plan", { p_id: planId })
+    go("/paket/ai", message(error))
+  }
   redirect(`/paket/ai/${planId}`)
 }
 
@@ -532,6 +576,9 @@ export async function inviteMember(formData: FormData) {
   const supabase = await createClient()
   const email = String(formData.get("email") || "").trim().toLowerCase()
   const operatorId = String(formData.get("operator_id"))
+  if (!email || !email.includes("@")) go("/operator/tim", "Email undangan tidak valid.")
+  const inviteLimit = await enforceRateLimit(supabase, `invite:op:${operatorId}`, 10, 3600)
+  if (!inviteLimit.ok) go("/operator/tim", inviteLimit.error)
   const { data, error } = await supabase.rpc("create_operator_invite", {
     p_operator: operatorId,
     p_email: email,
@@ -539,11 +586,12 @@ export async function inviteMember(formData: FormData) {
   })
   if (error || !data) go("/operator/tim", message(error))
   const { data: operator } = await supabase.from("operators").select("brand_name").eq("id", operatorId).maybeSingle()
+  const brandName = sanitizeEmailSubject(operator?.brand_name || brand.name)
   const link = `${appBaseUrl()}/undang/${data}`
   const sent = await sendResendEmail({
     to: email,
-    subject: `Undangan tim ${operator?.brand_name || brand.name}`,
-    html: inviteEmailHtml(operator?.brand_name || brand.name, link),
+    subject: `Undangan tim ${brandName}`,
+    html: inviteEmailHtml(brandName, link),
   })
   if (!sent.ok) go("/operator/tim", `Undangan dibuat, tetapi email gagal dikirim: ${sent.error}`)
   go("/operator/tim", undefined, `Undangan dikirim ke ${email}. Token tidak ditampilkan di halaman.`)
