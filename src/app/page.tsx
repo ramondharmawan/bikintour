@@ -8,13 +8,38 @@ import { Card } from "@/components/ui/card"
 export const dynamic = "force-dynamic"
 
 export default async function HomePage() {
-  const supabase = await createClient()
-  const [{ data: trips }, { data: packages }, { data: ports }] = await Promise.all([
-    supabase.from("public_departures").select("id, depart_at, origin_city, destination_city, brand_name, boat_name, adult_price_idr, seats_left").gte("depart_at", new Date().toISOString()).order("depart_at").limit(4),
-    supabase.from("tour_packages").select("slug, title, summary, price_idr, duration_label").eq("is_published", true).limit(3),
-    supabase.from("ports").select("city").eq("is_active", true).order("city"),
-  ])
-  const cities = [...new Set((ports ?? []).map((port) => port.city))]
+  let trips: Array<{
+    id: string
+    depart_at: string
+    origin_city: string
+    destination_city: string
+    brand_name: string
+    boat_name: string
+    adult_price_idr: number | null
+    seats_left: number
+  }> | null = null
+  let packages: Array<{
+    slug: string
+    title: string
+    summary: string | null
+    price_idr: number
+    duration_label: string | null
+  }> | null = null
+  let cities: string[] = []
+  try {
+    const supabase = await createClient()
+    const [{ data: tripRows }, { data: packageRows }, { data: ports }] = await Promise.all([
+      supabase.from("public_departures").select("id, depart_at, origin_city, destination_city, brand_name, boat_name, adult_price_idr, seats_left").gte("depart_at", new Date().toISOString()).order("depart_at").limit(4),
+      supabase.from("tour_packages").select("slug, title, summary, price_idr, duration_label").eq("is_published", true).limit(3),
+      supabase.from("ports").select("city").eq("is_active", true).order("city"),
+    ])
+    trips = tripRows
+    packages = packageRows
+    cities = [...new Set((ports ?? []).map((port) => port.city))]
+  } catch {
+    trips = []
+    packages = []
+  }
 
   return (
     <div>

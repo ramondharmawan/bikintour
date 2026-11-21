@@ -5,8 +5,20 @@ import { createClient } from "@/lib/supabase/server"
 export const dynamic = "force-dynamic"
 
 export default async function PackagesPage() {
-  const supabase = await createClient()
-  const { data } = await supabase.from("tour_packages").select("slug, title, summary, price_idr, duration_label").eq("is_published", true).order("title")
+  let data: Array<{
+    slug: string
+    title: string
+    summary: string | null
+    price_idr: number
+    duration_label: string | null
+  }> | null = []
+  try {
+    const supabase = await createClient()
+    const result = await supabase.from("tour_packages").select("slug, title, summary, price_idr, duration_label").eq("is_published", true).order("title")
+    data = result.data
+  } catch {
+    data = []
+  }
   return (
     <div className="mx-auto max-w-6xl px-4 py-8">
       <h1 className="font-display text-4xl">Paket tour</h1>

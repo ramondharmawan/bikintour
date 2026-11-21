@@ -19,15 +19,19 @@ export type SessionContext = {
 }
 
 export async function getSession() {
-  const supabase = await createClient()
-  const { data } = await supabase.auth.getUser()
-  const user = data.user
-  let ctx: SessionContext | null = null
-  if (user) {
-    const result = await supabase.rpc("session_context")
-    ctx = (result.data as SessionContext | null) ?? null
+  try {
+    const supabase = await createClient()
+    const { data } = await supabase.auth.getUser()
+    const user = data.user
+    let ctx: SessionContext | null = null
+    if (user) {
+      const result = await supabase.rpc("session_context")
+      ctx = (result.data as SessionContext | null) ?? null
+    }
+    return { supabase, user, ctx }
+  } catch {
+    return { supabase: null, user: null, ctx: null }
   }
-  return { supabase, user, ctx }
 }
 
 export function safePath(value: string, fallback = "/akun") {
@@ -37,8 +41,8 @@ export function safePath(value: string, fallback = "/akun") {
 
 export async function requireUser(next = "/akun") {
   const session = await getSession()
-  if (!session.user) redirect(`/masuk?next=${encodeURIComponent(next)}`)
-  return { ...session, user: session.user }
+  if (!session.user || !session.supabase) redirect(`/masuk?next=${encodeURIComponent(next)}`)
+  return { ...session, user: session.user, supabase: session.supabase }
 }
 
 export async function requirePlatform(adminOnly = false) {

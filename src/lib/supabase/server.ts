@@ -4,16 +4,17 @@ import { cookies } from "next/headers"
 export function supabaseEnv() {
   const url = process.env.SUPABASE_URL
   const key = process.env.SUPABASE_ANON_KEY
-  if (!url || !key) {
-    throw new Error("SUPABASE_URL dan SUPABASE_ANON_KEY belum diatur.")
-  }
+  if (!url || !key) return null
   return { url, key }
 }
 
 export async function createClient() {
+  const env = supabaseEnv()
+  if (!env) {
+    throw new Error("SUPABASE_URL dan SUPABASE_ANON_KEY belum diatur.")
+  }
   const cookieStore = await cookies()
-  const { url, key } = supabaseEnv()
-  return createServerClient(url, key, {
+  return createServerClient(env.url, env.key, {
     cookies: {
       getAll() {
         return cookieStore.getAll()

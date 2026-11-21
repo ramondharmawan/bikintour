@@ -7,19 +7,38 @@ export const dynamic = "force-dynamic"
 
 export default async function SchedulePage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const query = await searchParams
-  const supabase = await createClient()
-  await supabase.rpc("expire_unpaid_bookings")
-  let request = supabase.from("public_departures").select("*").gte("depart_at", new Date().toISOString()).order("depart_at")
-  if (query.asal) request = request.eq("origin_city", query.asal)
-  if (query.tujuan) request = request.eq("destination_city", query.tujuan)
-  if (query.tanggal) {
-    const start = new Date(`${query.tanggal}T00:00:00+08:00`)
-    const end = new Date(start.getTime() + 24 * 3600_000)
-    request = request.gte("depart_at", start.toISOString()).lt("depart_at", end.toISOString())
+  let data: Array<{
+    id: string
+    origin_name: string
+    destination_name: string
+    brand_name: string
+    boat_name: string
+    depart_at: string
+    seats_left: number
+    sell_quota: number
+    adult_price_idr: number | null
+  }> | null = []
+  let error: { message: string } | null = null
+  let cities: string[] = []
+  try {
+    const supabase = await createClient()
+    await supabase.rpc("expire_unpaid_bookings")
+    let request = supabase.from("public_departures").select("*").gte("depart_at", new Date().toISOString()).order("depart_at")
+    if (query.asal) request = request.eq("origin_city", query.asal)
+    if (query.tujuan) request = request.eq("destination_city", query.tujuan)
+    if (query.tanggal) {
+      const start = new Date(`${query.tanggal}T00:00:00+08:00`)
+      const end = new Date(start.getTime() + 24 * 3600_000)
+      request = request.gte("depart_at", start.toISOString()).lt("depart_at", end.toISOString())
+    }
+    const result = await request.limit(50)
+    data = result.data
+    error = result.error
+    const { data: ports } = await supabase.from("ports").select("city").eq("is_active", true).order("city")
+    cities = [...new Set((ports ?? []).map((port) => port.city))]
+  } catch (err) {
+    error = { message: err instanceof Error ? err.message : "Koneksi data belum siap." }
   }
-  const { data, error } = await request.limit(50)
-  const { data: ports } = await supabase.from("ports").select("city").eq("is_active", true).order("city")
-  const cities = [...new Set((ports ?? []).map((port) => port.city))]
 
   return (
     <div className="mx-auto max-w-6xl space-y-4 px-4 py-8">

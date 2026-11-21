@@ -24,6 +24,7 @@ export default async function DeparturePage({
   const children = Number(query.anak || 0)
   const infants = Number(query.bayi || 0)
   const { supabase, user } = await getSession()
+  if (!supabase) notFound()
   const { data: trip } = await supabase.from("public_departures").select("*").eq("id", id).maybeSingle()
   if (!trip) notFound()
   const quote = await supabase.rpc("quote_departure", {
