@@ -5,13 +5,13 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { label, rupiah, whenWita } from "@/lib/format"
 import { requireUser } from "@/lib/session"
-import { claimAdmin, markRead, updateProfile } from "@/server/actions"
+import { markRead, updateProfile } from "@/server/actions"
 
 export const dynamic = "force-dynamic"
 
 export default async function AccountPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const query = await searchParams
-  const { supabase, user, ctx } = await requireUser()
+  const { supabase, user } = await requireUser()
   const [{ data: profile }, { data: bookings }, { data: notes }] = await Promise.all([
     supabase.from("profiles").select("full_name, phone").eq("id", user.id).maybeSingle(),
     supabase.from("bookings").select("id, code, status, payment_status, total_idr, created_at").eq("customer_id", user.id).order("created_at", { ascending: false }),
@@ -21,12 +21,6 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
     <div className="mx-auto max-w-3xl space-y-6 px-4 py-8">
       <h1 className="font-display text-4xl">Akun pelanggan</h1>
       <Flash error={query.error} ok={query.ok} />
-      {ctx?.can_claim_admin ? (
-        <form action={claimAdmin} className="rounded-2xl border bg-card p-4 text-sm">
-          <p>Belum ada admin platform. Klaim ini hanya berhasil untuk akun pertama.</p>
-          <Button className="mt-2" type="submit">Jadikan saya admin platform</Button>
-        </form>
-      ) : null}
       <form action={updateProfile} className="grid gap-3 rounded-2xl border bg-card p-4 md:grid-cols-2">
         <div><Label htmlFor="full_name">Nama</Label><Input id="full_name" name="full_name" defaultValue={profile?.full_name ?? ""} /></div>
         <div><Label htmlFor="phone">Telepon</Label><Input id="phone" name="phone" defaultValue={profile?.phone ?? ""} /></div>

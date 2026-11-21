@@ -1,10 +1,8 @@
 import { notFound } from "next/navigation"
 import QRCode from "qrcode"
 import { Flash } from "@/components/flash"
-import { Button } from "@/components/ui/button"
 import { label, rupiah, whenWita } from "@/lib/format"
 import { requireUser } from "@/lib/session"
-import { simulatePayment } from "@/server/actions"
 
 export const dynamic = "force-dynamic"
 
@@ -34,11 +32,10 @@ export default async function BookingPage({
         <p className="text-lg font-medium">Total {rupiah(booking.total_idr)}</p>
         <p>Status pesanan {label(booking.status)} · pembayaran {label(booking.payment_status)}</p>
         {booking.payment_status === "unpaid" ? (
-          <form action={simulatePayment} className="mt-3 space-y-2">
-            <input type="hidden" name="booking_id" value={booking.id} />
-            <p>Simulasi pembayaran platform mencatat pesanan sebagai lunas agar tiket bisa diuji. Ini bukan payment gateway dan tidak mencairkan dana ke operator.</p>
-            <Button type="submit">Catat pembayaran simulasi</Button>
-          </form>
+          <p className="mt-3 text-muted-foreground">
+            Pembayaran pelanggan diterima platform. Status lunas hanya dicatat admin setelah transfer nyata masuk.
+            Tiket dan QR muncul setelah pembayaran tercatat.
+          </p>
         ) : null}
       </div>
       <div className="space-y-3">

@@ -29,9 +29,13 @@ Operator mengisi harga dasar. Platform memotong komisi dari harga itu, tidak men
 
 Pembulatan setengah ke atas: `(nominal × basis poin + 5000) / 10000`. Aturan awal: komisi 10%, biaya layanan 5% ditambah Rp2.500 sekali per leg. Snapshot harga disimpan di item pesanan. Perubahan aturan tidak mengubah transaksi lama.
 
+## Email
+
+Verifikasi daftar akun dan undangan tim dikirim lewat Resend. Set `RESEND_API_KEY`, opsional `RESEND_FROM_EMAIL`, dan `APP_BASE_URL` (alamat publik aplikasi untuk tautan di email).
+
 ## Pembayaran dan pencairan
 
-Pembayaran di aplikasi ini simulasi platform (`platform_simulation`) atau pencatatan manual admin (`platform_manual`). Tidak ada payment gateway. Operator tidak dapat menandai pembayaran pelanggan menjadi lunas.
+Pembayaran pelanggan dicatat manual oleh admin platform (`platform_manual`). Tidak ada tombol simulasi lunas untuk pelanggan, dan tidak ada payment gateway. Operator tidak dapat menandai pembayaran pelanggan menjadi lunas.
 
 Pencairan ke operator dicatat manual. Status “sudah dibayar” hanya muncul setelah admin mengisi referensi transfer. Tidak ada payout otomatis. Satu item pesanan hanya boleh masuk satu settlement. Refund setelah cair menjadi penyesuaian negatif.
 

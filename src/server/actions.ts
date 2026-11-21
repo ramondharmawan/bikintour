@@ -3,6 +3,15 @@
 import { revalidatePath } from "next/cache"
 import { cookies } from "next/headers"
 import { redirect } from "next/navigation"
+import { brand } from "@/lib/brand"
+import {
+  appBaseUrl,
+  hashEmailToken,
+  inviteEmailHtml,
+  newEmailToken,
+  sendResendEmail,
+  verificationEmailHtml,
+} from "@/lib/email"
 import { witaInputToIso } from "@/lib/format"
 import { safePath } from "@/lib/session"
 import { createClient } from "@/lib/supabase/server"
@@ -32,31 +41,57 @@ export async function signIn(formData: FormData) {
 
 export async function signUp(formData: FormData) {
   const supabase = await createClient()
-  const email = String(formData.get("email") || "")
+  const email = String(formData.get("email") || "").trim().toLowerCase()
   const password = String(formData.get("password") || "")
   const fullName = String(formData.get("full_name") || "")
-  const { error } = await supabase.auth.signUp({
+  const { data, error } = await supabase.auth.signUp({
     email,
     password,
     options: { data: { full_name: fullName, phone: String(formData.get("phone") || "") } },
   })
   if (error) go("/daftar", error.message)
-  const sign = await supabase.auth.signInWithPassword({ email, password })
-  if (sign.error) go("/masuk", "Akun dibuat. Masuk dengan email tersebut.")
-  redirect("/akun")
+  const userId = data.user?.id
+  if (!userId) go("/daftar", "Akun belum dibuat. Coba lagi.")
+  const mailed = await issueVerificationEmail(supabase, userId, email)
+  if (!mailed.ok) go("/daftar", mailed.error)
+  go("/masuk", undefined, "Cek email Anda untuk tautan verifikasi, lalu masuk.")
+}
+
+async function issueVerificationEmail(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  userId: string,
+  email: string,
+) {
+  const { token, hash } = newEmailToken()
+  const { error } = await supabase.rpc("request_email_verification", {
+    p_user: userId,
+    p_email: email,
+    p_token_hash: hash,
+  })
+  if (error) return { ok: false as const, error: error.message }
+  const link = `${appBaseUrl()}/verifikasi/${token}`
+  const sent = await sendResendEmail({
+    to: email,
+    subject: `Verifikasi email ${brand.name}`,
+    html: verificationEmailHtml(link),
+  })
+  if (!sent.ok) return { ok: false as const, error: sent.error }
+  return { ok: true as const }
+}
+
+export async function confirmEmail(token: string) {
+  const supabase = await createClient()
+  const { error } = await supabase.rpc("confirm_email_verification", {
+    p_token_hash: hashEmailToken(token),
+  })
+  if (error) go("/masuk", error.message)
+  go("/masuk", undefined, "Email terverifikasi. Silakan masuk.")
 }
 
 export async function signOut() {
   const supabase = await createClient()
   await supabase.auth.signOut()
   redirect("/")
-}
-
-export async function claimAdmin() {
-  const supabase = await createClient()
-  const { error } = await supabase.rpc("claim_first_platform_admin")
-  if (error) go("/akun", message(error))
-  go("/admin", undefined, "Anda menjadi admin platform pertama.")
 }
 
 export async function registerOperator(formData: FormData) {
@@ -124,17 +159,6 @@ function readPassengers(formData: FormData) {
   return passengers
 }
 
-export async function simulatePayment(formData: FormData) {
-  const id = String(formData.get("booking_id"))
-  const supabase = await createClient()
-  const { error } = await supabase.rpc("confirm_booking_payment", {
-    p_booking: id,
-    p_method: "platform_simulation",
-    p_reference: `sim-${Date.now()}`,
-  })
-  if (error) go(`/akun/pesanan/${id}`, message(error))
-  go(`/akun/pesanan/${id}`, undefined, "Pembayaran simulasi platform tercatat. Ini bukan gateway nyata.")
-}
 
 export async function saveBoat(formData: FormData) {
   const supabase = await createClient()
@@ -434,13 +458,23 @@ export async function savePackage(formData: FormData) {
 
 export async function inviteMember(formData: FormData) {
   const supabase = await createClient()
+  const email = String(formData.get("email") || "").trim().toLowerCase()
+  const operatorId = String(formData.get("operator_id"))
   const { data, error } = await supabase.rpc("create_operator_invite", {
-    p_operator: String(formData.get("operator_id")),
-    p_email: String(formData.get("email") || ""),
+    p_operator: operatorId,
+    p_email: email,
     p_role: String(formData.get("role") || "operator_staff"),
   })
   if (error || !data) go("/operator/tim", message(error))
-  go("/operator/tim", undefined, `Bagikan tautan undangan sekali ini: /undang/${data}`)
+  const { data: operator } = await supabase.from("operators").select("brand_name").eq("id", operatorId).maybeSingle()
+  const link = `${appBaseUrl()}/undang/${data}`
+  const sent = await sendResendEmail({
+    to: email,
+    subject: `Undangan tim ${operator?.brand_name || brand.name}`,
+    html: inviteEmailHtml(operator?.brand_name || brand.name, link),
+  })
+  if (!sent.ok) go("/operator/tim", `Undangan dibuat, tetapi email gagal dikirim: ${sent.error}`)
+  go("/operator/tim", undefined, `Undangan dikirim ke ${email}. Token tidak ditampilkan di halaman.`)
 }
 
 export async function acceptInvite(formData: FormData) {

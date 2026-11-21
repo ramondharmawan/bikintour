@@ -11,7 +11,8 @@ export default async function SignUpPage({ searchParams }: { searchParams: Promi
     <div className="mx-auto max-w-md space-y-4 px-4 py-12">
       <h1 className="font-display text-4xl">Buat akun pelanggan</h1>
       <p className="text-sm text-muted-foreground">Akun ini untuk memesan. Untuk menjual tiket, ajukan profil mitra setelah masuk. Tidak ada kata sandi bawaan.</p>
-      <Flash error={query.error} />
+      <Flash error={query.error} ok={query.ok} />
+      <p className="text-sm text-muted-foreground">Kami mengirim tautan verifikasi lewat Resend. Email harus dikonfirmasi sebelum masuk.</p>
       <form action={signUp} className="space-y-3 rounded-2xl border bg-card p-4">
         <Label htmlFor="full_name">Nama</Label>
         <Input id="full_name" name="full_name" required />

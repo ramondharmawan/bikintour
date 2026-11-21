@@ -54,7 +54,6 @@ export default async function DeparturePage({
     subtotal_idr: number
     service_fee_idr: number
     total_idr: number
-    commission_bps: number
     adult_price_idr: number
     child_price_idr: number
     infant_price_idr: number
@@ -107,7 +106,7 @@ export default async function DeparturePage({
             <p>Biaya layanan pergi {rupiah(price.service_fee_idr)}</p>
             {returnPrice ? <p>Pulang, harga dasar {rupiah(returnPrice.subtotal_idr)} + biaya layanan {rupiah(returnPrice.service_fee_idr)}</p> : null}
             <p className="text-lg font-medium">Total bayar {rupiah(price.total_idr + (returnPrice?.total_idr ?? 0))}</p>
-            <p className="text-muted-foreground">Komisi {price.commission_bps / 100}% dipotong dari harga dasar operator dan tidak ditambahkan lagi ke total Anda. Sisa kursi {price.remaining}.</p>
+            <p className="text-muted-foreground">Komisi platform dipotong dari harga dasar operator dan tidak ditambahkan lagi ke total Anda. Sisa kursi {price.remaining}.</p>
             <p className="text-muted-foreground">{price.infant_policy}</p>
             <p className="text-muted-foreground">{price.cancel_policy}</p>
             <p className="text-muted-foreground">{price.reschedule_policy}</p>
