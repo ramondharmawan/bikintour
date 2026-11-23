@@ -12,11 +12,43 @@ export const dynamic = "force-dynamic"
 export default async function AccountPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const query = await searchParams
   const { supabase, user } = await requireUser()
-  const [{ data: profile }, { data: bookings }, { data: notes }] = await Promise.all([
-    supabase.from("profiles").select("full_name, phone").eq("id", user.id).maybeSingle(),
-    supabase.from("bookings").select("id, code, status, payment_status, total_idr, created_at").eq("customer_id", user.id).order("created_at", { ascending: false }),
-    supabase.from("notifications").select("id, title, body, created_at, read_at").eq("user_id", user.id).order("created_at", { ascending: false }).limit(8),
-  ])
+  let profile: { full_name: string | null; phone: string | null } | null = null
+  let bookings: Array<{
+    id: string
+    code: string
+    status: string
+    payment_status: string
+    total_idr: number
+    created_at: string
+  }> = []
+  let notes: Array<{
+    id: string
+    title: string
+    body: string
+    created_at: string
+    read_at: string | null
+  }> = []
+  try {
+    const [profileRes, bookingRes, noteRes] = await Promise.all([
+      supabase.from("profiles").select("full_name, phone").eq("id", user.id).maybeSingle(),
+      supabase
+        .from("bookings")
+        .select("id, code, status, payment_status, total_idr, created_at")
+        .eq("customer_id", user.id)
+        .order("created_at", { ascending: false }),
+      supabase
+        .from("notifications")
+        .select("id, title, body, created_at, read_at")
+        .eq("user_id", user.id)
+        .order("created_at", { ascending: false })
+        .limit(8),
+    ])
+    profile = profileRes.data
+    bookings = bookingRes.data ?? []
+    notes = noteRes.data ?? []
+  } catch {
+    // Halaman akun tetap tampil meski sebagian data gagal dimuat.
+  }
   return (
     <div className="mx-auto max-w-3xl space-y-6 px-4 py-8">
       <h1 className="font-display text-4xl">Akun pelanggan</h1>
@@ -28,8 +60,8 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
       </form>
       <section className="space-y-2">
         <h2 className="font-display text-2xl">Pesanan</h2>
-        {(bookings ?? []).length === 0 ? <p className="text-sm text-muted-foreground">Belum ada pesanan. <Link className="underline" href="/jadwal">Cari jadwal</Link>.</p> : null}
-        {(bookings ?? []).map((booking) => (
+        {bookings.length === 0 ? <p className="text-sm text-muted-foreground">Belum ada pesanan. <Link className="underline" href="/jadwal">Cari jadwal</Link>.</p> : null}
+        {bookings.map((booking) => (
           <Link key={booking.id} href={`/akun/pesanan/${booking.id}`} className="block rounded-2xl border bg-card p-4">
             <p className="font-medium">{booking.code}</p>
             <p className="text-sm">{label(booking.status)} · pembayaran {label(booking.payment_status)} · {rupiah(booking.total_idr)}</p>
@@ -39,8 +71,8 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
       </section>
       <section className="space-y-2">
         <h2 className="font-display text-2xl">Notifikasi</h2>
-        {(notes ?? []).length === 0 ? <p className="text-sm text-muted-foreground">Belum ada notifikasi.</p> : null}
-        {(notes ?? []).map((note) => (
+        {notes.length === 0 ? <p className="text-sm text-muted-foreground">Belum ada notifikasi.</p> : null}
+        {notes.map((note) => (
           <form key={note.id} action={markRead} className="rounded-2xl border bg-card p-4 text-sm">
             <input type="hidden" name="id" value={note.id} />
             <p className="font-medium">{note.title}</p>

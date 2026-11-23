@@ -21,12 +21,15 @@ export type SessionContext = {
 export async function getSession() {
   try {
     const supabase = await createClient()
-    const { data } = await supabase.auth.getUser()
+    const { data, error: userError } = await supabase.auth.getUser()
+    if (userError) return { supabase, user: null, ctx: null }
     const user = data.user
     let ctx: SessionContext | null = null
     if (user) {
       const result = await supabase.rpc("session_context")
-      ctx = (result.data as SessionContext | null) ?? null
+      if (!result.error && result.data) {
+        ctx = result.data as SessionContext
+      }
     }
     return { supabase, user, ctx }
   } catch {

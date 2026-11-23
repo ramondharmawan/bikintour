@@ -39,21 +39,32 @@ export async function setLocale(locale: Locale) {
 }
 
 export async function signIn(formData: FormData) {
+  // Prefer POST /api/auth/login (stabil lintas deploy). Aksi ini cadangan.
   const next = safePath(String(formData.get("next") || "/akun"), "/akun")
-  const supabase = await createClient()
-  const { error } = await supabase.auth.signInWithPassword({
-    email: String(formData.get("email") || "").trim().slice(0, 160),
-    password: String(formData.get("password") || ""),
-  })
-  if (error) go("/masuk", "Email atau kata sandi tidak cocok.")
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-  if (!user?.email_confirmed_at) {
-    await supabase.auth.signOut()
-    go("/masuk", "Verifikasi email dulu sebelum masuk. Cek kotak masuk Anda.")
+  try {
+    const supabase = await createClient()
+    const { error } = await supabase.auth.signInWithPassword({
+      email: String(formData.get("email") || "").trim().slice(0, 160),
+      password: String(formData.get("password") || ""),
+    })
+    if (error) go("/masuk", "Email atau kata sandi tidak cocok.")
+    const {
+      data: { user },
+    } = await supabase.auth.getUser()
+    if (!user?.email_confirmed_at) {
+      await supabase.auth.signOut()
+      go("/masuk", "Verifikasi email dulu sebelum masuk. Cek kotak masuk Anda.")
+    }
+    revalidatePath("/", "layout")
+    redirect(next)
+  } catch (error) {
+    const digest =
+      error && typeof error === "object" && "digest" in error
+        ? String((error as { digest?: unknown }).digest ?? "")
+        : ""
+    if (digest.startsWith("NEXT_REDIRECT") || digest.startsWith("NEXT_NOT_FOUND")) throw error
+    go("/masuk", "Gagal masuk. Muat ulang halaman lalu coba lagi.")
   }
-  redirect(next)
 }
 
 export async function signUp(formData: FormData) {
