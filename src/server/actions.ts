@@ -108,23 +108,41 @@ export async function signIn(formData: FormData) {
     password: String(formData.get("password") || ""),
   })
   if (error) go("/masuk", "Email atau kata sandi tidak cocok.")
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+  if (!user?.email_confirmed_at) {
+    await supabase.auth.signOut()
+    go("/masuk", "Verifikasi email dulu sebelum masuk. Cek kotak masuk Anda.")
+  }
   redirect(safePath(next))
 }
+
+const EMAIL_RE = /^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i
 
 export async function signUp(formData: FormData) {
   const supabase = await createClient()
   const email = String(formData.get("email") || "").trim().toLowerCase()
   const password = String(formData.get("password") || "")
   const fullName = String(formData.get("full_name") || "")
-  if (!email || !email.includes("@")) go("/daftar", "Email tidak valid.")
+  if (!email || !EMAIL_RE.test(email) || email.length > 160) go("/daftar", "Email tidak valid.")
+  if (password.length < 8) go("/daftar", "Kata sandi minimal 8 karakter.")
   const ip = await clientIp()
   // Sebelum login, RPC rate-limit tidak diekspos ke anon; pakai batas lokal di server.
-  const ipLimit = await enforceRateLimit(null, `signup:ip:${hashBucket(ip)}`, 5, 3600, { allowLocal: true })
+  const ipLimit = await enforceRateLimit(null, `signup:ip:${hashBucket(ip)}`, 3, 3600, { allowLocal: true })
   if (!ipLimit.ok) go("/daftar", ipLimit.error)
-  const emailLimit = await enforceRateLimit(null, `signup:email:${hashBucket(email)}`, 3, 3600, {
+  const emailLimit = await enforceRateLimit(null, `signup:email:${hashBucket(email)}`, 2, 3600, {
     allowLocal: true,
   })
   if (!emailLimit.ok) go("/daftar", emailLimit.error)
+  const sendLimit = await enforceRateLimit(null, `signup:verify-send:${hashBucket(ip)}`, 3, 3600, {
+    allowLocal: true,
+  })
+  if (!sendLimit.ok) go("/daftar", sendLimit.error)
+  const globalSend = await enforceRateLimit(null, "signup:verify-send:global", 40, 3600, {
+    allowLocal: true,
+  })
+  if (!globalSend.ok) go("/daftar", "Pendaftaran sedang dibatasi. Coba lagi nanti.")
   const { data, error } = await supabase.auth.signUp({
     email,
     password,
@@ -132,7 +150,10 @@ export async function signUp(formData: FormData) {
   })
   if (error) go("/daftar", error.message)
   const userId = data.user?.id
-  if (!userId) go("/daftar", "Akun belum dibuat. Coba lagi.")
+  // Jangan kirim Resend jika akun sudah ada / tidak ada identity baru (hindari spam ke alamat sembarang).
+  if (!userId || !(data.user?.identities?.length)) {
+    go("/masuk", undefined, "Jika email baru, cek kotak masuk untuk tautan verifikasi.")
+  }
   const mailed = await issueVerificationEmail(supabase, userId, email)
   if (!mailed.ok) go("/daftar", mailed.error)
   go("/masuk", undefined, "Cek email Anda untuk tautan verifikasi, lalu masuk.")
@@ -646,6 +667,13 @@ export async function inviteMember(formData: FormData) {
 export async function acceptInvite(formData: FormData) {
   const token = String(formData.get("token") || "")
   const supabase = await createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+  if (!user) redirect(`/masuk?next=${encodeURIComponent(`/undang/${token}`)}`)
+  if (!user.email_confirmed_at) {
+    go(`/undang/${token}`, "Verifikasi email dulu sebelum menerima undangan.")
+  }
   const { error } = await supabase.rpc("accept_operator_invite", { p_token: token })
   if (error) go(`/undang/${token}`, message(error))
   go("/operator", undefined, "Akun terhubung ke profil operator.")
