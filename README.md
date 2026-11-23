@@ -7,7 +7,7 @@ Marketplace tiket boat dan paket tour antar pulau. Ada empat permukaan:
 - Dasbor operator untuk profil, armada, rute, jadwal, harga, manifes, check-in, dan settlement.
 - Dasbor admin platform untuk mengelola operator, pelabuhan, komisi, refund, dan pencairan.
 
-Data hidup di proyek Supabase cloud yang sudah terhubung. Skema, kebijakan RLS, dan fungsi ada di `supabase/migrations`.
+Data hidup di proyek Supabase cloud yang sudah terhubung. Folder `supabase/migrations` berisi kunci keamanan yang aktif; skema inti sudah diterapkan di proyek Supabase.
 
 ## Menjalankan lokal
 
