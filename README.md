@@ -41,6 +41,22 @@ Halaman `/paket/ai` menyusun itinerary lewat OpenRouter, berpijak pada pelabuhan
 
 UI publik mendukung Indonesia, English, dan Русский. Pilih bahasa di header; pilihan disimpan di cookie `bt_lang`.
 
+## Domain kustom (`bikintour.com`)
+
+Hosting Cursor Apps memakai subdomain `*.apps.grok.bot` dan **belum mendukung custom domain**. Domain `bikintour.com` perlu diarahkan ke host yang mendukung DNS sendiri (disarankan **Vercel** untuk Next.js ini).
+
+### Deploy ke Vercel
+
+1. Import repo ini di [Vercel](https://vercel.com/new) (Framework: Next.js, root project).
+2. Set environment variables yang sama seperti lokal / Cursor: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `RESEND_API_KEY`, `RESEND_FROM_EMAIL`, `OPENROUTER_API_KEY`, dan `APP_BASE_URL=https://bikintour.com`.
+3. Di Vercel → Project → Settings → Domains, tambahkan `bikintour.com` dan `www.bikintour.com`.
+4. Di registrar domain, ikuti record yang ditampilkan Vercel (biasanya apex A/ALIAS + `www` CNAME).
+5. Di Supabase → Authentication → URL Configuration, set Site URL `https://bikintour.com` dan tambahkan Redirect URL `https://bikintour.com/**`.
+6. Di Resend, verifikasi domain `bikintour.com` lalu set `RESEND_FROM_EMAIL` memakai alamat di domain itu.
+7. Di Cursor Apps → Secrets, ubah nilai `APP_BASE_URL` ke `https://bikintour.com` jika tautan email masih memakai hosting Cursor; setelah produksi penuh di Vercel, cukup secret di Vercel.
+
+Link preview Cursor (`bikintour.apps.grok.bot`) tetap bisa dipakai untuk uji cepat agent; produksi publik sebaiknya lewat `bikintour.com`.
+
 ## Pembayaran dan pencairan
 
 Pembayaran pelanggan dicatat manual oleh admin platform (`platform_manual`). Tidak ada tombol simulasi lunas untuk pelanggan, dan tidak ada payment gateway. Operator tidak dapat menandai pembayaran pelanggan menjadi lunas.

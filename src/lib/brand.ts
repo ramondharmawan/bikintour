@@ -4,7 +4,7 @@ export const brand = {
   tagline: "Tiket boat dan paket tour antar pulau",
   description:
     "Marketplace tiket boat dan paket tour. Pembayaran pelanggan diterima platform. Hak operator dihitung terpisah dan dicairkan lewat settlement manual.",
-  supportEmail: "halo@bikintour.id",
+  supportEmail: "halo@bikintour.com",
   supportPhone: "+62 811 3800 1908",
   whatsapp: "6281138001908",
   city: "Makassar",
