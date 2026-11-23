@@ -1,6 +1,8 @@
 import Link from "next/link"
 import { Flash } from "@/components/flash"
 import { ScheduleSearchForm } from "@/components/schedule-search-form"
+import { t } from "@/i18n/dictionaries"
+import { getI18n } from "@/i18n/get-locale"
 import { rupiah, whenWita } from "@/lib/format"
 import { createClient } from "@/lib/supabase/server"
 
@@ -48,9 +50,11 @@ async function loadTrips(
 function TripCard({
   trip,
   action,
+  seatsLabel,
 }: {
   trip: Trip
   action: { href: string; label: string; primary?: boolean }
+  seatsLabel: string
 }) {
   return (
     <a
@@ -67,9 +71,7 @@ function TripCard({
       </div>
       <div className="text-sm">
         <p>{whenWita(trip.depart_at)}</p>
-        <p className="text-muted-foreground">
-          Sisa {trip.seats_left} dari {trip.sell_quota}
-        </p>
+        <p className="text-muted-foreground">{seatsLabel}</p>
       </div>
       <div className="flex flex-col items-start gap-2 md:items-end">
         <p className="font-medium">{rupiah(trip.adult_price_idr)}</p>
@@ -91,6 +93,8 @@ export default async function SchedulePage({
   searchParams: Promise<Record<string, string | undefined>>
 }) {
   const query = await searchParams
+  const { dict } = await getI18n()
+  const s = dict.schedule
   const jenis = query.jenis === "pp" ? "pp" : "sj"
   const selectedOutboundId = query.pergi || ""
 
@@ -163,14 +167,28 @@ export default async function SchedulePage({
   return (
     <div className="mx-auto max-w-6xl space-y-6 px-4 py-8">
       <div className="max-w-2xl">
-        <h1 className="font-display text-4xl md:text-5xl">Jadwal boat</h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Cari keberangkatan terbit, pilih sekali jalan atau pulang-pergi, lalu kunci kursi di checkout.
-        </p>
+        <h1 className="font-display text-4xl md:text-5xl">{s.title}</h1>
+        <p className="mt-2 text-sm text-muted-foreground">{s.intro}</p>
       </div>
 
       <ScheduleSearchForm
         cities={cities}
+        labels={{
+          purchaseType: s.purchaseType,
+          oneWay: s.oneWay,
+          roundTrip: s.roundTrip,
+          from: s.from,
+          to: s.to,
+          pickOrigin: s.pickOrigin,
+          pickDestination: s.pickDestination,
+          allCities: s.allCities,
+          swap: s.swap,
+          departDate: s.departDate,
+          returnDate: s.returnDate,
+          search: s.search,
+          tipRound: s.tipRound,
+          tipOneWay: s.tipOneWay,
+        }}
         defaults={{
           jenis,
           asal: query.asal,
@@ -184,38 +202,37 @@ export default async function SchedulePage({
 
       {jenis === "pp" ? (
         <ol className="flex flex-wrap gap-4 text-sm">
-          <li className={pickingReturn ? "text-muted-foreground" : "font-medium text-sea"}>1. Pilih tiket pergi</li>
-          <li className={pickingReturn ? "font-medium text-sea" : "text-muted-foreground"}>2. Pilih tiket pulang</li>
-          <li className="text-muted-foreground">3. Isi penumpang & bayar</li>
+          <li className={pickingReturn ? "text-muted-foreground" : "font-medium text-sea"}>{s.step1}</li>
+          <li className={pickingReturn ? "font-medium text-sea" : "text-muted-foreground"}>{s.step2}</li>
+          <li className="text-muted-foreground">{s.step3}</li>
         </ol>
       ) : null}
 
       {ppNeedsCities ? (
-        <div className="rounded-2xl border border-dashed bg-card/60 p-4 text-sm text-muted-foreground">
-          Untuk pulang-pergi, pilih kota asal dan tujuan dulu, lalu cari jadwal pergi.
-        </div>
+        <div className="rounded-2xl border border-dashed bg-card/60 p-4 text-sm text-muted-foreground">{s.needCities}</div>
       ) : null}
 
       {pickingReturn && selectedOutbound ? (
         <section className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="font-display text-2xl">Tiket pergi dipilih</h2>
+            <h2 className="font-display text-2xl">{s.outboundSelected}</h2>
             <Link
               href={`/jadwal?jenis=pp&asal=${encodeURIComponent(query.asal || selectedOutbound.origin_city)}&tujuan=${encodeURIComponent(query.tujuan || selectedOutbound.destination_city)}&tanggal=${query.tanggal || ""}&tanggal_pulang=${query.tanggal_pulang || ""}`}
               className="text-sm underline"
             >
-              Ganti tiket pergi
+              {s.changeOutbound}
             </Link>
           </div>
           <TripCard
             trip={selectedOutbound}
-            action={{ href: `/jadwal/${selectedOutbound.id}`, label: "Detail pergi", primary: false }}
+            seatsLabel={t(s.seats, { left: selectedOutbound.seats_left, quota: selectedOutbound.sell_quota })}
+            action={{ href: `/jadwal/${selectedOutbound.id}`, label: s.outboundDetail, primary: false }}
           />
-          <h2 className="pt-2 font-display text-2xl">Pilih tiket pulang</h2>
+          <h2 className="pt-2 font-display text-2xl">{s.pickReturn}</h2>
           {emptyReturn ? (
             <div className="rounded-2xl border border-dashed bg-card/60 p-4 text-sm text-muted-foreground">
-              <p>Belum ada pulang untuk filter ini setelah waktu pergi Anda.</p>
-              <p className="mt-1">Ubah tanggal pulang, atau kosongkan tanggal pulang untuk melihat semua opsi balik.</p>
+              <p>{s.noReturn}</p>
+              <p className="mt-1">{s.noReturnHint}</p>
             </div>
           ) : null}
           <div className="space-y-3">
@@ -223,9 +240,10 @@ export default async function SchedulePage({
               <TripCard
                 key={trip.id}
                 trip={trip}
+                seatsLabel={t(s.seats, { left: trip.seats_left, quota: trip.sell_quota })}
                 action={{
                   href: `/jadwal/${selectedOutbound.id}?pulang=${trip.id}&jenis=pp`,
-                  label: "Pesan pulang-pergi",
+                  label: s.bookRound,
                   primary: true,
                 }}
               />
@@ -236,11 +254,11 @@ export default async function SchedulePage({
 
       {!pickingReturn && !ppNeedsCities ? (
         <section className="space-y-3">
-          <h2 className="font-display text-2xl">{jenis === "pp" ? "Pilih tiket pergi" : "Hasil pencarian"}</h2>
+          <h2 className="font-display text-2xl">{jenis === "pp" ? s.pickOutbound : s.results}</h2>
           {emptyOutbound ? (
             <div className="space-y-3 rounded-2xl border border-dashed bg-card/60 p-5 text-sm">
-              <p className="text-muted-foreground">Tidak ada keberangkatan untuk filter ini.</p>
-              <p className="text-muted-foreground">Coba tanggal lain, kosongkan kota, atau pakai rute yang sudah terbit:</p>
+              <p className="text-muted-foreground">{s.empty}</p>
+              <p className="text-muted-foreground">{s.emptyHint}</p>
               <div className="flex flex-wrap gap-2">
                 {sampleRoutes.map((route) => (
                   <Link
@@ -252,7 +270,7 @@ export default async function SchedulePage({
                   </Link>
                 ))}
                 <Link href="/jadwal" className="rounded-md border bg-background px-3 py-2 underline">
-                  Tampilkan semua
+                  {s.showAll}
                 </Link>
               </div>
             </div>
@@ -262,16 +280,17 @@ export default async function SchedulePage({
               <TripCard
                 key={trip.id}
                 trip={trip}
+                seatsLabel={t(s.seats, { left: trip.seats_left, quota: trip.sell_quota })}
                 action={
                   jenis === "pp"
                     ? {
                         href: `/jadwal?jenis=pp&asal=${encodeURIComponent(query.asal || trip.origin_city)}&tujuan=${encodeURIComponent(query.tujuan || trip.destination_city)}&tanggal=${query.tanggal || ""}&tanggal_pulang=${query.tanggal_pulang || ""}&pergi=${trip.id}`,
-                        label: "Pilih pergi",
+                        label: s.selectOutbound,
                         primary: true,
                       }
                     : {
                         href: `/jadwal/${trip.id}`,
-                        label: "Pesan",
+                        label: s.book,
                         primary: true,
                       }
                 }

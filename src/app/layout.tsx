@@ -1,11 +1,12 @@
 import type { Metadata } from "next"
-import { Figtree, Fraunces } from "next/font/google"
+import { Fraunces, Manrope } from "next/font/google"
 import { SiteFooter } from "@/components/site-footer"
 import { SiteHeader } from "@/components/site-header"
+import { getLocale } from "@/i18n/get-locale"
 import { brand } from "@/lib/brand"
 import "./globals.css"
 
-const sans = Figtree({ subsets: ["latin"], variable: "--font-figtree" })
+const sans = Manrope({ subsets: ["latin", "cyrillic"], variable: "--font-figtree" })
 const display = Fraunces({ subsets: ["latin"], variable: "--font-fraunces" })
 
 export const metadata: Metadata = {
@@ -13,9 +14,10 @@ export const metadata: Metadata = {
   description: brand.description,
 }
 
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  const locale = await getLocale()
   return (
-    <html lang="id">
+    <html lang={locale}>
       <body className={`${sans.variable} ${display.variable} min-h-screen bg-background text-foreground antialiased`}>
         <SiteHeader />
         <main>{children}</main>

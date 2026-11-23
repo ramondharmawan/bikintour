@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
+import { getI18n } from "@/i18n/get-locale"
 import { getSession } from "@/lib/session"
 import { createAiTour } from "@/server/actions"
 
@@ -15,6 +16,8 @@ export default async function AiTourPage({
   searchParams: Promise<Record<string, string | undefined>>
 }) {
   const query = await searchParams
+  const { dict } = await getI18n()
+  const p = dict.packages
   const { user, supabase } = await getSession()
 
   let cities: string[] = []
@@ -31,7 +34,7 @@ export default async function AiTourPage({
         .limit(5)
       recent = (data ?? []).map((row) => ({
         id: row.id,
-        title: String((row.plan as { title?: string } | null)?.title || "Paket AI"),
+        title: String((row.plan as { title?: string } | null)?.title || "{p.aiEyebrow}"),
         created_at: row.created_at,
       }))
     }
@@ -40,31 +43,28 @@ export default async function AiTourPage({
   return (
     <div className="mx-auto max-w-3xl space-y-6 px-4 py-8">
       <div>
-        <p className="text-sm uppercase tracking-[0.16em] text-muted-foreground">Paket AI</p>
-        <h1 className="mt-2 font-display text-4xl md:text-5xl">Susun itinerary dari jadwal boat yang ada</h1>
-        <p className="mt-3 max-w-2xl text-sm text-muted-foreground">
-          Model AI lewat OpenRouter membaca pelabuhan, paket katalog, dan keberangkatan terbit, lalu mengusulkan rencana harian.
-          Tiket boat tetap dipesan terpisah. Maksimal 5 rencana per jam per akun.
-        </p>
+        <p className="text-sm uppercase tracking-[0.16em] text-muted-foreground">{p.aiEyebrow}</p>
+        <h1 className="mt-2 font-display text-4xl md:text-5xl">{p.aiTitle}</h1>
+<p className="mt-3 max-w-2xl text-sm text-muted-foreground">{p.aiIntro}</p>
       </div>
 
       <Flash error={query.error} ok={query.ok} />
 
       {!user ? (
         <div className="rounded-2xl border bg-card p-4 text-sm">
-          <p>Masuk dulu untuk membuat paket AI agar kuota tidak bisa disalahgunakan.</p>
+          <p>{p.aiLogin}</p>
           <Button asChild className="mt-3">
-            <Link href={`/masuk?next=${encodeURIComponent("/paket/ai")}`}>Masuk</Link>
+            <Link href={`/masuk?next=${encodeURIComponent("/paket/ai")}`}>{dict.nav.signIn}</Link>
           </Button>
         </div>
       ) : (
         <form action={createAiTour} className="grid gap-3 rounded-2xl border bg-card p-4">
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
-              <Label htmlFor="origin">Dari</Label>
+              <Label htmlFor="origin">{dict.schedule.from}</Label>
               <select id="origin" name="origin" required className="mt-1 h-10 w-full rounded-md border bg-background px-2" defaultValue={cities[0] || ""}>
                 <option value="" disabled>
-                  Pilih kota
+                  {dict.schedule.allCities}
                 </option>
                 {cities.map((city) => (
                   <option key={city} value={city}>
@@ -74,7 +74,7 @@ export default async function AiTourPage({
               </select>
             </div>
             <div>
-              <Label htmlFor="destination">Ke</Label>
+              <Label htmlFor="destination">{dict.schedule.to}</Label>
               <select
                 id="destination"
                 name="destination"
@@ -83,7 +83,7 @@ export default async function AiTourPage({
                 defaultValue={cities.find((city) => city !== cities[0]) || cities[0] || ""}
               >
                 <option value="" disabled>
-                  Pilih kota
+                  {dict.schedule.allCities}
                 </option>
                 {cities.map((city) => (
                   <option key={city} value={city}>
@@ -95,37 +95,37 @@ export default async function AiTourPage({
           </div>
           <div className="grid gap-3 sm:grid-cols-3">
             <div>
-              <Label htmlFor="days">Hari</Label>
+              <Label htmlFor="days">{p.days}</Label>
               <Input id="days" name="days" type="number" min={1} max={14} defaultValue={3} required className="mt-1" />
             </div>
             <div>
-              <Label htmlFor="travelers">Penumpang</Label>
+              <Label htmlFor="travelers">{p.travelers}</Label>
               <Input id="travelers" name="travelers" type="number" min={1} max={20} defaultValue={2} required className="mt-1" />
             </div>
             <div>
-              <Label htmlFor="budget_idr">Anggaran (opsional)</Label>
+              <Label htmlFor="budget_idr">{p.budget}</Label>
               <Input id="budget_idr" name="budget_idr" type="number" min={0} step={50000} placeholder="2500000" className="mt-1" />
             </div>
           </div>
           <div>
-            <Label htmlFor="interests">Minat</Label>
+            <Label htmlFor="interests">{p.interests}</Label>
             <Textarea
               id="interests"
               name="interests"
               className="mt-1"
-              placeholder="Contoh: snorkeling, pantai sepi, foto sunset, keluarga dengan anak"
+              placeholder={p.interestsPlaceholder}
               rows={3}
             />
           </div>
           <Button type="submit" className="w-max bg-coral text-white hover:bg-coral/90">
-            Buat paket AI
+            {p.createAi}
           </Button>
         </form>
       )}
 
       {recent.length > 0 ? (
         <section className="space-y-2">
-          <h2 className="font-display text-2xl">Rencana Anda baru-baru ini</h2>
+          <h2 className="font-display text-2xl">{p.recent}</h2>
           <ul className="space-y-2">
             {recent.map((item) => (
               <li key={item.id}>

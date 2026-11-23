@@ -8,6 +8,8 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { rupiah, whenWita } from "@/lib/format"
 import { getSession } from "@/lib/session"
+import { t } from "@/i18n/dictionaries"
+import { getI18n } from "@/i18n/get-locale"
 import { placeBooking } from "@/server/actions"
 
 export const dynamic = "force-dynamic"
@@ -21,6 +23,8 @@ export default async function DeparturePage({
 }) {
   const { id } = await params
   const query = await searchParams
+  const { dict } = await getI18n()
+  const s = dict.schedule
   const adults = Number(query.dewasa || 1)
   const children = Number(query.anak || 0)
   const infants = Number(query.bayi || 0)
@@ -95,7 +99,7 @@ export default async function DeparturePage({
         <p className="text-sm text-muted-foreground">{trip.boat_description}</p>
         {selectedReturn ? (
           <div className="rounded-2xl border border-sea/20 bg-card p-4 text-sm">
-            <p className="font-medium">Tiket pulang</p>
+            <p className="font-medium">{s.returnLabel}</p>
             <p className="mt-1">
               {selectedReturn.origin_city} → {selectedReturn.destination_city}
             </p>
@@ -105,19 +109,19 @@ export default async function DeparturePage({
           </div>
         ) : null}
         <div className="rounded-2xl border bg-card p-4 text-sm">
-          <p className="font-medium">Fasilitas</p>
-          <p>{(trip.facilities ?? []).join(", ") || "Belum diisi."}</p>
-          <p className="mt-3 font-medium">Bagasi</p>
+          <p className="font-medium">{s.facilities}</p>
+          <p>{(trip.facilities ?? []).join(", ") || s.notFilled}</p>
+          <p className="mt-3 font-medium">{s.baggage}</p>
           <p>{trip.baggage_policy}</p>
-          <p className="mt-3 font-medium">Keselamatan</p>
+          <p className="mt-3 font-medium">{s.safety}</p>
           <p>{trip.safety_info}</p>
           <p className="mt-3 text-muted-foreground">
-            Informasi di atas bukan pernyataan bahwa dokumen operasional sudah diverifikasi admin.
+            {s.notVerified}
           </p>
         </div>
       </article>
       <aside className="space-y-4 rounded-2xl border bg-card p-4">
-        <h2 className="font-display text-2xl">Rincian bayar</h2>
+        <h2 className="font-display text-2xl">{s.payTitle}</h2>
         <BookingTripType
           departureId={id}
           adults={adults}
@@ -126,6 +130,19 @@ export default async function DeparturePage({
           initialJenis={jenis}
           initialReturnId={selectedReturnId}
           returns={returns ?? []}
+          labels={{
+            purchaseType: s.purchaseType,
+            oneWay: s.oneWay,
+            roundTrip: s.roundTrip,
+            adult: s.adult,
+            child: s.child,
+            infant: s.infant,
+            recalculate: s.recalculate,
+            returnTicket: s.returnTicket,
+            noReturnAfter: s.noReturnAfter,
+            returnNote: s.returnNote,
+            pickReturn: s.pickReturn,
+          }}
         />
         <Flash error={quote.error?.message || returnQuote?.error?.message || query.error} ok={query.ok} />
         {price ? (
@@ -134,20 +151,19 @@ export default async function DeparturePage({
               Dewasa {rupiah(price.adult_price_idr)} · anak {rupiah(price.child_price_idr)} · bayi{" "}
               {rupiah(price.infant_price_idr)}
             </p>
-            <p>Harga dasar pergi {rupiah(price.subtotal_idr)}</p>
-            <p>Biaya layanan pergi {rupiah(price.service_fee_idr)}</p>
+            <p>{t(s.baseOutbound, { price: rupiah(price.subtotal_idr) })}</p>
+            <p>{t(s.feeOutbound, { price: rupiah(price.service_fee_idr) })}</p>
             {returnPrice ? (
               <>
-                <p>Harga dasar pulang {rupiah(returnPrice.subtotal_idr)}</p>
-                <p>Biaya layanan pulang {rupiah(returnPrice.service_fee_idr)}</p>
+                <p>{t(s.baseReturn, { price: rupiah(returnPrice.subtotal_idr) })}</p>
+                <p>{t(s.feeReturn, { price: rupiah(returnPrice.service_fee_idr) })}</p>
               </>
             ) : jenis === "pp" ? (
-              <p className="text-muted-foreground">Pilih jadwal pulang untuk melihat total lengkap.</p>
+              <p className="text-muted-foreground">{s.pickReturnFirst}</p>
             ) : null}
-            <p className="text-lg font-medium">Total bayar {rupiah(total)}</p>
+            <p className="text-lg font-medium">{t(s.total, { price: rupiah(total) })}</p>
             <p className="text-muted-foreground">
-              Komisi platform dipotong dari harga dasar operator dan tidak ditambahkan lagi ke total Anda. Sisa kursi{" "}
-              {price.remaining}.
+              {t(s.commissionNote, { remaining: price.remaining })}
             </p>
             <p className="text-muted-foreground">{price.infant_policy}</p>
             <p className="text-muted-foreground">{price.cancel_policy}</p>
@@ -160,21 +176,21 @@ export default async function DeparturePage({
             <input type="hidden" name="return_departure" value={returnPrice ? selectedReturnId : ""} />
             <input type="hidden" name="expected_total" value={String(total)} />
             <PassengerFields initial={Math.max(adults + children + infants, 1)} />
-            <Label htmlFor="contact_name">Nama pemesan</Label>
+            <Label htmlFor="contact_name">{s.contactName}</Label>
             <Input id="contact_name" name="contact_name" required defaultValue={user.user_metadata?.full_name ?? ""} />
-            <Label htmlFor="contact_email">Email</Label>
+            <Label htmlFor="contact_email">{s.contactEmail}</Label>
             <Input id="contact_email" name="contact_email" type="email" required defaultValue={user.email ?? ""} />
-            <Label htmlFor="contact_phone">Telepon</Label>
+            <Label htmlFor="contact_phone">{s.contactPhone}</Label>
             <Input id="contact_phone" name="contact_phone" required defaultValue={user.user_metadata?.phone ?? ""} />
             <Button type="submit" className="w-full bg-coral text-white hover:bg-coral/90">
-              {jenis === "pp" ? "Kunci pesanan pulang-pergi" : "Kunci pesanan"}
+              {jenis === "pp" ? s.lockRound : s.lockOrder}
             </Button>
           </form>
         ) : user && jenis === "pp" && !returnPrice ? (
-          <p className="border-t pt-3 text-sm text-muted-foreground">Pilih tiket pulang dulu sebelum mengunci pesanan.</p>
+          <p className="border-t pt-3 text-sm text-muted-foreground">{s.needReturnBeforeLock}</p>
         ) : (
           <Button asChild className="w-full">
-            <Link href={`/masuk?next=${encodeURIComponent(loginNext)}`}>Masuk untuk memesan</Link>
+            <Link href={`/masuk?next=${encodeURIComponent(loginNext)}`}>{s.loginToBook}</Link>
           </Button>
         )}
       </aside>

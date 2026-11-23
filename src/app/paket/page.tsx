@@ -1,11 +1,13 @@
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
+import { getI18n } from "@/i18n/get-locale"
 import { rupiah } from "@/lib/format"
 import { createClient } from "@/lib/supabase/server"
 
 export const dynamic = "force-dynamic"
 
 export default async function PackagesPage() {
+  const { dict } = await getI18n()
   let data: Array<{
     slug: string
     title: string
@@ -24,17 +26,15 @@ export default async function PackagesPage() {
     <div className="mx-auto max-w-6xl px-4 py-8">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="font-display text-4xl">Paket tour</h1>
-          <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
-            Paket adalah konten perjalanan. Tiket boat tetap dipesan dari jadwal yang terbit, dengan harga dan kuota sendiri.
-          </p>
+          <h1 className="font-display text-4xl">{dict.packages.title}</h1>
+          <p className="mt-2 max-w-2xl text-sm text-muted-foreground">{dict.packages.intro}</p>
         </div>
         <Button asChild className="bg-coral text-white hover:bg-coral/90">
-          <Link href="/paket/ai">Buat paket AI</Link>
+          <Link href="/paket/ai">{dict.packages.makeAi}</Link>
         </Button>
       </div>
       <div className="mt-6 grid gap-3 md:grid-cols-3">
-        {(data ?? []).length === 0 ? <p>Belum ada paket yang diterbitkan.</p> : null}
+        {(data ?? []).length === 0 ? <p>{dict.packages.empty}</p> : null}
         {(data ?? []).map((item) => (
           <Link key={item.slug} href={`/paket/${item.slug}`} className="rounded-2xl border bg-card p-4">
             <p className="text-sm text-muted-foreground">{item.duration_label}</p>

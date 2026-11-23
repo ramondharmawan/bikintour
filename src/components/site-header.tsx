@@ -1,22 +1,24 @@
 import Link from "next/link"
-import { signOut } from "@/server/actions"
+import { LanguageSwitcher } from "@/components/language-switcher"
+import { Button } from "@/components/ui/button"
+import { getI18n } from "@/i18n/get-locale"
 import { brand } from "@/lib/brand"
 import { getSession } from "@/lib/session"
-import { Button } from "@/components/ui/button"
-
-const publicLinks = [
-  { href: "/jadwal", label: "Jadwal boat" },
-  { href: "/paket", label: "Paket tour" },
-  { href: "/paket/ai", label: "Paket AI" },
-  { href: "/daftar/mitra", label: "Jadi mitra" },
-]
+import { signOut } from "@/server/actions"
 
 export async function SiteHeader() {
+  const { locale, dict } = await getI18n()
   const { user, ctx } = await getSession()
+  const publicLinks = [
+    { href: "/jadwal", label: dict.nav.schedule },
+    { href: "/paket", label: dict.nav.packages },
+    { href: "/paket/ai", label: dict.nav.aiPackages },
+    { href: "/daftar/mitra", label: dict.nav.partner },
+  ]
   const accountLinks = [
-    ...(user ? [{ href: "/akun", label: "Akun" }] : []),
-    ...((ctx?.memberships?.length ?? 0) > 0 || ctx?.platform_role ? [{ href: "/operator", label: "Operator" }] : []),
-    ...(ctx?.platform_role ? [{ href: "/admin", label: "Admin" }] : []),
+    ...(user ? [{ href: "/akun", label: dict.nav.account }] : []),
+    ...((ctx?.memberships?.length ?? 0) > 0 || ctx?.platform_role ? [{ href: "/operator", label: dict.nav.operator }] : []),
+    ...(ctx?.platform_role ? [{ href: "/admin", label: dict.nav.admin }] : []),
   ]
   return (
     <header className="sticky top-0 z-30 border-b border-border/80 bg-background/90 backdrop-blur">
@@ -26,17 +28,29 @@ export async function SiteHeader() {
         </Link>
         <nav className="hidden items-center gap-4 text-sm md:flex">
           {publicLinks.map((link) => (
-            <Link key={link.href} href={link.href}>{link.label}</Link>
+            <Link key={link.href} href={link.href}>
+              {link.label}
+            </Link>
           ))}
         </nav>
         <div className="ml-auto hidden items-center gap-2 md:flex">
-          <AccountActions user={Boolean(user)} links={accountLinks} />
+          <LanguageSwitcher locale={locale} />
+          <AccountActions
+            user={Boolean(user)}
+            links={accountLinks}
+            signInLabel={dict.nav.signIn}
+            signUpLabel={dict.nav.signUp}
+            signOutLabel={dict.nav.signOut}
+          />
         </div>
         <details className="relative ml-auto md:hidden">
           <summary className="cursor-pointer list-none rounded-md border px-3 py-2 text-sm [&::-webkit-details-marker]:hidden">
-            Menu
+            {dict.nav.menu}
           </summary>
-          <nav className="absolute right-0 z-40 mt-2 flex w-52 flex-col gap-1 rounded-xl border bg-background p-2 shadow-lg">
+          <nav className="absolute right-0 z-40 mt-2 flex w-56 flex-col gap-1 rounded-xl border bg-background p-2 shadow-lg">
+            <div className="px-2 py-1">
+              <LanguageSwitcher locale={locale} compact />
+            </div>
             {publicLinks.map((link) => (
               <Link key={link.href} href={link.href} className="rounded-lg px-2 py-2 text-sm hover:bg-secondary">
                 {link.label}
@@ -49,10 +63,14 @@ export async function SiteHeader() {
             ))}
             {user ? (
               <form action={signOut}>
-                <button className="w-full rounded-lg px-2 py-2 text-left text-sm hover:bg-secondary" type="submit">Keluar</button>
+                <button className="w-full rounded-lg px-2 py-2 text-left text-sm hover:bg-secondary" type="submit">
+                  {dict.nav.signOut}
+                </button>
               </form>
             ) : (
-              <Link href="/masuk" className="rounded-lg px-2 py-2 text-sm hover:bg-secondary">Masuk</Link>
+              <Link href="/masuk" className="rounded-lg px-2 py-2 text-sm hover:bg-secondary">
+                {dict.nav.signIn}
+              </Link>
             )}
           </nav>
         </details>
@@ -61,20 +79,40 @@ export async function SiteHeader() {
   )
 }
 
-function AccountActions({ user, links }: { user: boolean; links: { href: string; label: string }[] }) {
+function AccountActions({
+  user,
+  links,
+  signInLabel,
+  signUpLabel,
+  signOutLabel,
+}: {
+  user: boolean
+  links: { href: string; label: string }[]
+  signInLabel: string
+  signUpLabel: string
+  signOutLabel: string
+}) {
   return (
     <>
       {links.map((link) => (
-        <Button key={link.href} variant="ghost" asChild><Link href={link.href}>{link.label}</Link></Button>
+        <Button key={link.href} variant="ghost" asChild>
+          <Link href={link.href}>{link.label}</Link>
+        </Button>
       ))}
       {user ? (
         <form action={signOut}>
-          <Button variant="outline" type="submit">Keluar</Button>
+          <Button variant="outline" type="submit">
+            {signOutLabel}
+          </Button>
         </form>
       ) : (
         <>
-          <Button variant="ghost" asChild><Link href="/masuk">Masuk</Link></Button>
-          <Button asChild><Link href="/daftar">Daftar</Link></Button>
+          <Button variant="ghost" asChild>
+            <Link href="/masuk">{signInLabel}</Link>
+          </Button>
+          <Button asChild>
+            <Link href="/daftar">{signUpLabel}</Link>
+          </Button>
         </>
       )}
     </>

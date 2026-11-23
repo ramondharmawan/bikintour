@@ -4,6 +4,7 @@ import { createHash } from "node:crypto"
 import { revalidatePath } from "next/cache"
 import { cookies, headers } from "next/headers"
 import { redirect } from "next/navigation"
+import { isLocale, localeCookie, type Locale } from "@/i18n/config"
 import { brand } from "@/lib/brand"
 import {
   appBaseUrl,
@@ -55,6 +56,17 @@ async function enforceRateLimit(
   if (error) return { ok: false as const, error: error.message }
   if (!data) return { ok: false as const, error: "Terlalu banyak percobaan. Coba lagi nanti." }
   return { ok: true as const }
+}
+
+export async function setLocale(locale: Locale) {
+  if (!isLocale(locale)) return
+  const jar = await cookies()
+  jar.set(localeCookie, locale, {
+    path: "/",
+    maxAge: 60 * 60 * 24 * 365,
+    sameSite: "lax",
+  })
+  revalidatePath("/", "layout")
 }
 
 export async function signIn(formData: FormData) {
