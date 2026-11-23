@@ -69,14 +69,11 @@ export async function signUp(formData: FormData) {
   } catch {
     go("/daftar", "Pendaftaran sementara tidak tersedia. Coba lagi nanti.")
   }
+  // Batas percobaan daftar dulu; kuota kirim email hanya setelah akun baru benar-benar dibuat.
   const ipLimit = await enforceSignupRateLimit(admin, `signup:ip:${hashBucket(ip)}`, 3, 3600)
   if (!ipLimit.ok) go("/daftar", ipLimit.error)
   const emailLimit = await enforceSignupRateLimit(admin, `signup:email:${hashBucket(email)}`, 2, 3600)
   if (!emailLimit.ok) go("/daftar", emailLimit.error)
-  const sendLimit = await enforceSignupRateLimit(admin, `signup:verify-send:${hashBucket(ip)}`, 3, 3600)
-  if (!sendLimit.ok) go("/daftar", sendLimit.error)
-  const globalSend = await enforceSignupRateLimit(admin, "signup:verify-send:global", 15, 3600)
-  if (!globalSend.ok) go("/daftar", "Pendaftaran sedang dibatasi. Coba lagi nanti.")
   const { data, error } = await supabase.auth.signUp({
     email,
     password,
@@ -86,6 +83,14 @@ export async function signUp(formData: FormData) {
   const userId = data.user?.id
   if (!userId || !(data.user?.identities?.length)) {
     go("/masuk", undefined, "Jika email baru, cek kotak masuk untuk tautan verifikasi.")
+  }
+  const sendLimit = await enforceSignupRateLimit(admin, `signup:verify-send:${hashBucket(ip)}`, 3, 3600)
+  if (!sendLimit.ok) {
+    go("/masuk", undefined, "Akun dibuat. Pengiriman verifikasi ditunda karena batas percobaan; coba lagi nanti.")
+  }
+  const globalSend = await enforceSignupRateLimit(admin, "signup:verify-send:global", 15, 3600)
+  if (!globalSend.ok) {
+    go("/masuk", undefined, "Akun dibuat. Pengiriman verifikasi ditunda karena kapasitas platform; coba lagi nanti.")
   }
   const mailed = await issueVerificationEmail(userId, email)
   if (!mailed.ok) go("/daftar", mailed.error)
@@ -158,16 +163,14 @@ export async function chooseOperator(formData: FormData) {
 }
 
 export async function updateProfile(formData: FormData) {
-  const supabase = await createClient()
-  const { data } = await supabase.auth.getUser()
-  if (!data.user) go("/masuk")
+  const { supabase, user } = await requireSignedIn("/akun")
   const { error } = await supabase
     .from("profiles")
     .update({
       full_name: String(formData.get("full_name") || "").slice(0, 120),
       phone: String(formData.get("phone") || "").slice(0, 40),
     })
-    .eq("id", data.user.id)
+    .eq("id", user.id)
   if (error) go("/akun", message(error))
   go("/akun", undefined, "Profil disimpan.")
 }

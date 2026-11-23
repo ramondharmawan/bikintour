@@ -1,7 +1,6 @@
 "use server"
 
 import { redirect } from "next/navigation"
-import { createClient } from "@/lib/supabase/server"
 import {
   go,
   message,
@@ -13,11 +12,9 @@ import {
 } from "@/server/helpers"
 
 export async function placeBooking(formData: FormData) {
-  const supabase = await createClient()
-  const { data } = await supabase.auth.getUser()
   const departureId = safeUuid(formData.get("departure_id"))
   if (!departureId) go("/jadwal", "Keberangkatan tidak valid.")
-  if (!data.user) go(`/masuk?next=/jadwal/${departureId}`)
+  const { supabase } = await requireSignedIn(`/jadwal/${departureId}`)
   let passengers
   try {
     passengers = readPassengers(formData)

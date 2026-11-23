@@ -59,6 +59,10 @@ export function safePath(value: string, fallback = "/akun") {
 export async function requireUser(next = "/akun") {
   const session = await getSession()
   if (!session.user || !session.supabase) redirect(`/masuk?next=${encodeURIComponent(next)}`)
+  if (!session.user.email_confirmed_at) {
+    await session.supabase.auth.signOut()
+    redirect(`/masuk?next=${encodeURIComponent(next)}&error=${encodeURIComponent("Verifikasi email dulu sebelum melanjutkan. Cek kotak masuk Anda.")}`)
+  }
   return { ...session, user: session.user, supabase: session.supabase }
 }
 

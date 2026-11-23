@@ -18,7 +18,10 @@ export async function createAiTour(formData: FormData) {
     data: { user },
   } = await supabase.auth.getUser()
   if (!user) go(`/masuk?next=${encodeURIComponent("/paket/ai")}`)
-  if (!user.email_confirmed_at) go("/paket/ai", "Verifikasi email dulu sebelum memakai paket AI.")
+  if (!user.email_confirmed_at) {
+    await supabase.auth.signOut()
+    go(`/masuk?next=${encodeURIComponent("/paket/ai")}`, "Verifikasi email dulu sebelum memakai paket AI.")
+  }
 
   const origin = String(formData.get("origin") || "").trim().slice(0, 80)
   const destination = String(formData.get("destination") || "").trim().slice(0, 80)

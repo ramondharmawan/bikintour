@@ -16,7 +16,12 @@ export async function requireSignedIn(back: string) {
   const {
     data: { user },
   } = await supabase.auth.getUser()
-  if (!user) go(`/masuk?next=${encodeURIComponent(safePath(back, "/akun"))}`)
+  const next = safePath(back, "/akun")
+  if (!user) go(`/masuk?next=${encodeURIComponent(next)}`)
+  if (!user.email_confirmed_at) {
+    await supabase.auth.signOut()
+    go(`/masuk?next=${encodeURIComponent(next)}`, "Verifikasi email dulu sebelum melanjutkan. Cek kotak masuk Anda.")
+  }
   return { supabase, user }
 }
 

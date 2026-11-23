@@ -201,7 +201,8 @@ export async function acceptInvite(formData: FormData) {
   } = await supabase.auth.getUser()
   if (!user) go(`/masuk?next=${encodeURIComponent(`/undang/${token}`)}`)
   if (!user.email_confirmed_at) {
-    go(`/undang/${token}`, "Verifikasi email dulu sebelum menerima undangan.")
+    await supabase.auth.signOut()
+    go(`/masuk?next=${encodeURIComponent(`/undang/${token}`)}`, "Verifikasi email dulu sebelum menerima undangan.")
   }
   const { error } = await supabase.rpc("accept_operator_invite", { p_token: token })
   if (error) go(`/undang/${token}`, message(error))
