@@ -1,21 +1,10 @@
 "use client"
 
-import { useRouter } from "next/navigation"
-import { useTransition } from "react"
+import { usePathname } from "next/navigation"
 import { localeLabels, locales, type Locale } from "@/i18n/config"
-import { setLocale } from "@/server/actions"
 
 export function LanguageSwitcher({ locale, compact = false }: { locale: Locale; compact?: boolean }) {
-  const router = useRouter()
-  const [pending, startTransition] = useTransition()
-
-  function choose(next: Locale) {
-    if (next === locale || pending) return
-    startTransition(async () => {
-      await setLocale(next)
-      router.refresh()
-    })
-  }
+  const pathname = usePathname() || "/"
 
   return (
     <div
@@ -25,16 +14,15 @@ export function LanguageSwitcher({ locale, compact = false }: { locale: Locale; 
     >
       {locales.map((item) => {
         const active = item === locale
+        const href = `/api/locale?lang=${item}&next=${encodeURIComponent(pathname)}`
         return (
-          <button
+          <a
             key={item}
-            type="button"
-            disabled={pending}
-            aria-pressed={active}
+            href={href}
+            aria-current={active ? "true" : undefined}
             aria-label={localeLabels[item]}
-            onClick={() => choose(item)}
-            className={`cursor-pointer rounded-sm px-2.5 py-1.5 text-xs font-medium transition-colors disabled:opacity-60 ${
-              compact ? "flex-1" : ""
+            className={`cursor-pointer rounded-sm px-2.5 py-1.5 text-xs font-medium transition-colors ${
+              compact ? "flex-1 text-center" : ""
             } ${
               active
                 ? "bg-sea text-primary-foreground"
@@ -42,7 +30,7 @@ export function LanguageSwitcher({ locale, compact = false }: { locale: Locale; 
             }`}
           >
             {item.toUpperCase()}
-          </button>
+          </a>
         )
       })}
     </div>
