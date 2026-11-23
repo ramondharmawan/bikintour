@@ -17,9 +17,26 @@ import {
 } from "@/lib/email"
 import { witaInputToIso } from "@/lib/format"
 import { generateAiTourPlan } from "@/lib/openrouter"
-import { safePath } from "@/lib/session"
+import { safePath, type SessionContext } from "@/lib/session"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { createClient } from "@/lib/supabase/server"
+
+async function requireSignedIn(back: string) {
+  const supabase = await createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+  if (!user) go(`/masuk?next=${encodeURIComponent(back)}`)
+  return { supabase, user }
+}
+
+async function requirePlatformStaff(back: string) {
+  const { supabase, user } = await requireSignedIn(back)
+  const { data: ctx, error } = await supabase.rpc("session_context")
+  const session = ctx as SessionContext | null
+  if (error || !session?.platform_role) go(back, "Hanya staf platform yang boleh melakukan aksi ini.")
+  return { supabase, user, ctx: session }
+}
 
 function go(path: string, error?: string, ok?: string): never {
   const params = new URLSearchParams()
@@ -156,7 +173,7 @@ export async function signUp(formData: FormData) {
   if (!emailLimit.ok) go("/daftar", emailLimit.error)
   const sendLimit = await enforceSignupRateLimit(admin, `signup:verify-send:${hashBucket(ip)}`, 3, 3600)
   if (!sendLimit.ok) go("/daftar", sendLimit.error)
-  const globalSend = await enforceSignupRateLimit(admin, "signup:verify-send:global", 40, 3600)
+  const globalSend = await enforceSignupRateLimit(admin, "signup:verify-send:global", 15, 3600)
   if (!globalSend.ok) go("/daftar", "Pendaftaran sedang dibatasi. Coba lagi nanti.")
   const { data, error } = await supabase.auth.signUp({
     email,
@@ -216,7 +233,7 @@ export async function signOut() {
 }
 
 export async function registerOperator(formData: FormData) {
-  const supabase = await createClient()
+  const { supabase } = await requireSignedIn("/daftar/mitra")
   const { error } = await supabase.rpc("register_operator", {
     p_legal: String(formData.get("legal_name") || ""),
     p_brand: String(formData.get("brand_name") || ""),
@@ -229,6 +246,7 @@ export async function registerOperator(formData: FormData) {
 }
 
 export async function chooseOperator(formData: FormData) {
+  await requireSignedIn("/operator")
   const jar = await cookies()
   jar.set("bt_operator", String(formData.get("operator_id") || ""), { path: "/", httpOnly: true, sameSite: "lax" })
   redirect(safePath(String(formData.get("next") || "/operator"), "/operator"))
@@ -293,7 +311,8 @@ function readPassengers(formData: FormData) {
 
 
 export async function saveBoat(formData: FormData) {
-  const supabase = await createClient()
+  const back = String(formData.get("back") || "/operator/boat")
+  const { supabase } = await requireSignedIn(back)
   const payload = {
     operator_id: String(formData.get("operator_id")),
     name: String(formData.get("name") || ""),
@@ -312,14 +331,14 @@ export async function saveBoat(formData: FormData) {
     ? supabase.from("boats").update(payload).eq("id", id)
     : supabase.from("boats").insert(payload)
   const { error } = await query
-  const back = String(formData.get("back") || "/operator/boat")
   if (error) go(back, message(error))
   revalidatePath(back)
   go(back, undefined, "Boat disimpan.")
 }
 
 export async function saveRoute(formData: FormData) {
-  const supabase = await createClient()
+  const back = String(formData.get("back") || "/operator/rute")
+  const { supabase } = await requireSignedIn(back)
   const payload = {
     operator_id: String(formData.get("operator_id")),
     origin_port_id: String(formData.get("origin_port_id")),
@@ -329,13 +348,13 @@ export async function saveRoute(formData: FormData) {
     is_active: formData.get("is_active") === "on",
   }
   const { error } = await supabase.from("routes").insert(payload)
-  const back = String(formData.get("back") || "/operator/rute")
   if (error) go(back, message(error))
   go(back, undefined, "Rute disimpan.")
 }
 
 export async function saveDeparture(formData: FormData) {
-  const supabase = await createClient()
+  const back = String(formData.get("back") || "/operator/jadwal")
+  const { supabase } = await requireSignedIn(back)
   const depart = new Date(witaInputToIso(String(formData.get("depart_at") || "")))
   const arrive = new Date(witaInputToIso(String(formData.get("arrive_at") || "")))
   const cutoffHours = Number(formData.get("cutoff_hours") || 2)
@@ -352,13 +371,13 @@ export async function saveDeparture(formData: FormData) {
     notes: String(formData.get("notes") || ""),
   }
   const { error } = await supabase.from("departures").insert(payload)
-  const back = String(formData.get("back") || "/operator/jadwal")
   if (error) go(back, message(error))
   go(back, undefined, "Jadwal disimpan.")
 }
 
 export async function saveFare(formData: FormData) {
-  const supabase = await createClient()
+  const back = String(formData.get("back") || "/operator/harga")
+  const { supabase } = await requireSignedIn(back)
   const payload = {
     operator_id: String(formData.get("operator_id")),
     route_id: String(formData.get("route_id")),
@@ -375,13 +394,12 @@ export async function saveFare(formData: FormData) {
     is_active: true,
   }
   const { error } = await supabase.from("fare_rules").insert(payload)
-  const back = String(formData.get("back") || "/operator/harga")
   if (error) go(back, message(error))
   go(back, undefined, "Harga disimpan. Pesanan lama tidak berubah.")
 }
 
 export async function saveOperatorProfile(formData: FormData) {
-  const supabase = await createClient()
+  const { supabase } = await requireSignedIn("/operator/profil")
   const id = String(formData.get("operator_id"))
   const { error } = await supabase
     .from("operators")
@@ -400,7 +418,7 @@ export async function saveOperatorProfile(formData: FormData) {
 }
 
 export async function createOperator(formData: FormData) {
-  const supabase = await createClient()
+  const { supabase } = await requirePlatformStaff("/admin/operator")
   const brand = String(formData.get("brand_name") || "")
   const slug = brand
     .toLowerCase()
@@ -421,7 +439,7 @@ export async function createOperator(formData: FormData) {
 }
 
 export async function setOperatorStatus(formData: FormData) {
-  const supabase = await createClient()
+  const { supabase } = await requirePlatformStaff("/admin/operator")
   const { error } = await supabase
     .from("operators")
     .update({
@@ -434,7 +452,7 @@ export async function setOperatorStatus(formData: FormData) {
 }
 
 export async function savePort(formData: FormData) {
-  const supabase = await createClient()
+  const { supabase } = await requirePlatformStaff("/admin/pelabuhan")
   const { error } = await supabase.from("ports").insert({
     name: String(formData.get("name") || ""),
     city: String(formData.get("city") || ""),
@@ -446,7 +464,7 @@ export async function savePort(formData: FormData) {
 }
 
 export async function requestPort(formData: FormData) {
-  const supabase = await createClient()
+  const { supabase } = await requireSignedIn("/operator/rute")
   const { error } = await supabase.from("port_requests").insert({
     operator_id: String(formData.get("operator_id")),
     name: String(formData.get("name") || ""),
@@ -459,7 +477,7 @@ export async function requestPort(formData: FormData) {
 }
 
 export async function reviewPort(formData: FormData) {
-  const supabase = await createClient()
+  const { supabase } = await requirePlatformStaff("/admin/pelabuhan")
   const { error } = await supabase.rpc("review_port_request", {
     p_id: String(formData.get("id")),
     p_approve: formData.get("approve") === "yes",
@@ -470,7 +488,7 @@ export async function reviewPort(formData: FormData) {
 }
 
 export async function saveCommission(formData: FormData) {
-  const supabase = await createClient()
+  const { supabase } = await requirePlatformStaff("/admin/komisi")
   const operator = String(formData.get("operator_id") || "")
   const { error } = await supabase.from("commission_rules").insert({
     operator_id: operator || null,
@@ -484,7 +502,7 @@ export async function saveCommission(formData: FormData) {
 }
 
 export async function checkIn(formData: FormData) {
-  const supabase = await createClient()
+  const { supabase } = await requireSignedIn("/operator/checkin")
   const { error } = await supabase.rpc("check_in_ticket", {
     p_code: String(formData.get("ticket_code") || ""),
     p_departure: String(formData.get("departure_id")),
@@ -495,7 +513,7 @@ export async function checkIn(formData: FormData) {
 }
 
 export async function submitChange(formData: FormData) {
-  const supabase = await createClient()
+  const { supabase } = await requireSignedIn("/operator/perubahan")
   const depart = String(formData.get("proposed_depart_at") || "")
   const arrive = String(formData.get("proposed_arrive_at") || "")
   const { error } = await supabase.rpc("submit_change_request", {
@@ -511,7 +529,7 @@ export async function submitChange(formData: FormData) {
 }
 
 export async function reviewChange(formData: FormData) {
-  const supabase = await createClient()
+  const { supabase } = await requirePlatformStaff("/admin/perubahan")
   const { error } = await supabase.rpc("review_change_request", {
     p_id: String(formData.get("id")),
     p_approve: formData.get("approve") === "yes",
@@ -522,7 +540,7 @@ export async function reviewChange(formData: FormData) {
 }
 
 export async function buildSettlement(formData: FormData) {
-  const supabase = await createClient()
+  const { supabase } = await requirePlatformStaff("/admin/settlement")
   const { error } = await supabase.rpc("build_settlement", {
     p_operator: String(formData.get("operator_id")),
     p_start: String(formData.get("period_start")),
@@ -533,7 +551,7 @@ export async function buildSettlement(formData: FormData) {
 }
 
 export async function markSettlementPaid(formData: FormData) {
-  const supabase = await createClient()
+  const { supabase } = await requirePlatformStaff("/admin/settlement")
   const { error } = await supabase.rpc("mark_settlement_paid", {
     p_id: String(formData.get("id")),
     p_reference: String(formData.get("reference") || ""),
@@ -544,24 +562,18 @@ export async function markSettlementPaid(formData: FormData) {
 }
 
 export async function refundItem(formData: FormData) {
-  const supabase = await createClient()
+  const back = String(formData.get("back") || "/admin/booking")
+  const { supabase } = await requirePlatformStaff(back)
   const { error } = await supabase.rpc("refund_booking_item", {
     p_item: String(formData.get("item_id")),
     p_reason: String(formData.get("reason") || ""),
   })
-  const back = String(formData.get("back") || "/admin/booking")
   if (error) go(back, message(error))
   go(back, undefined, "Refund dicatat. Jika item sudah masuk settlement, penyesuaian dibuat.")
 }
 
 export async function adminBooking(formData: FormData) {
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-  if (!user) go("/masuk?next=/admin/booking", "Masuk dulu sebagai staf platform.")
-  const { data: ctx, error: ctxError } = await supabase.rpc("session_context")
-  if (ctxError || !ctx?.platform_role) go("/admin/booking", "Hanya staf platform yang boleh membuat pesanan manual.")
+  const { supabase } = await requirePlatformStaff("/admin/booking")
   let passengers
   try {
     passengers = readPassengers(formData)
@@ -582,7 +594,7 @@ export async function adminBooking(formData: FormData) {
 }
 
 export async function savePackage(formData: FormData) {
-  const supabase = await createClient()
+  const { supabase } = await requirePlatformStaff("/admin/paket")
   const title = String(formData.get("title") || "")
   const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")
   const { error } = await supabase.from("tour_packages").insert({
@@ -607,21 +619,31 @@ export async function createAiTour(formData: FormData) {
   if (!user) redirect(`/masuk?next=${encodeURIComponent("/paket/ai")}`)
   if (!user.email_confirmed_at) go("/paket/ai", "Verifikasi email dulu sebelum memakai paket AI.")
 
-  const origin = String(formData.get("origin") || "").trim()
-  const destination = String(formData.get("destination") || "").trim()
+  const origin = String(formData.get("origin") || "").trim().slice(0, 80)
+  const destination = String(formData.get("destination") || "").trim().slice(0, 80)
   const days = Number(formData.get("days") || 0)
   const travelers = Number(formData.get("travelers") || 0)
   const budgetRaw = String(formData.get("budget_idr") || "").replace(/\D/g, "")
   const budgetIdr = budgetRaw ? Number(budgetRaw) : null
-  const interests = String(formData.get("interests") || "").trim()
+  const interests = String(formData.get("interests") || "").trim().slice(0, 400)
 
   if (!origin || !destination) go("/paket/ai", "Isi kota asal dan tujuan.")
   if (!Number.isFinite(days) || days < 1 || days > 14) go("/paket/ai", "Durasi harus 1–14 hari.")
   if (!Number.isFinite(travelers) || travelers < 1 || travelers > 20) go("/paket/ai", "Penumpang harus 1–20 orang.")
 
   const ip = await clientIp()
-  const ipLimit = await enforceRateLimit(supabase, `ai:ip:${hashBucket(ip)}`, 10, 3600)
+  const ipLimit = await enforceRateLimit(supabase, `ai:ip:${hashBucket(ip)}`, 5, 3600)
   if (!ipLimit.ok) go("/paket/ai", ipLimit.error)
+  try {
+    const admin = createAdminClient()
+    const { data: globalOk, error: globalError } = await admin.rpc("claim_ai_global_rate_limit", {
+      p_limit: 40,
+      p_window_seconds: 3600,
+    })
+    if (globalError || !globalOk) go("/paket/ai", "Kuota AI platform sedang penuh. Coba lagi nanti.")
+  } catch {
+    go("/paket/ai", "Layanan AI sementara tidak tersedia.")
+  }
 
   const { data: planId, error: reserveError } = await supabase.rpc("reserve_ai_tour_plan", {
     p_origin: origin,
@@ -681,11 +703,11 @@ export async function createAiTour(formData: FormData) {
 }
 
 export async function inviteMember(formData: FormData) {
-  const supabase = await createClient()
+  const { supabase } = await requireSignedIn("/operator/tim")
   const email = String(formData.get("email") || "").trim().toLowerCase()
   const operatorId = String(formData.get("operator_id"))
-  if (!email || !email.includes("@")) go("/operator/tim", "Email undangan tidak valid.")
-  const inviteLimit = await enforceRateLimit(supabase, `invite:op:${operatorId}`, 10, 3600)
+  if (!email || !EMAIL_RE.test(email)) go("/operator/tim", "Email undangan tidak valid.")
+  const inviteLimit = await enforceRateLimit(supabase, `invite:op:${operatorId}`, 5, 3600)
   if (!inviteLimit.ok) go("/operator/tim", inviteLimit.error)
   const { data, error } = await supabase.rpc("create_operator_invite", {
     p_operator: operatorId,
@@ -721,7 +743,7 @@ export async function acceptInvite(formData: FormData) {
 }
 
 export async function reviewDocument(formData: FormData) {
-  const supabase = await createClient()
+  const { supabase } = await requirePlatformStaff("/admin/operator")
   const { error } = await supabase.rpc("review_document", {
     p_id: String(formData.get("id")),
     p_status: String(formData.get("status")),
@@ -732,10 +754,11 @@ export async function reviewDocument(formData: FormData) {
 }
 
 export async function uploadDocument(formData: FormData) {
-  const supabase = await createClient()
+  const { supabase } = await requireSignedIn("/operator/profil")
   const operatorId = String(formData.get("operator_id"))
   const file = formData.get("file")
   if (!(file instanceof File) || file.size === 0) go("/operator/profil", "Pilih berkas dokumen.")
+  if (file.size > 10 * 1024 * 1024) go("/operator/profil", "Berkas terlalu besar (maks 10 MB).")
   const path = `${operatorId}/${crypto.randomUUID()}-${file.name.replace(/[^a-zA-Z0-9._-]/g, "")}`
   const bytes = new Uint8Array(await file.arrayBuffer())
   const stored = await supabase.storage.from("operator-documents").upload(path, bytes, {
@@ -754,7 +777,11 @@ export async function uploadDocument(formData: FormData) {
 }
 
 export async function markRead(formData: FormData) {
-  const supabase = await createClient()
-  await supabase.from("notifications").update({ read_at: new Date().toISOString() }).eq("id", String(formData.get("id")))
+  const { supabase, user } = await requireSignedIn("/akun")
+  await supabase
+    .from("notifications")
+    .update({ read_at: new Date().toISOString() })
+    .eq("id", String(formData.get("id")))
+    .eq("user_id", user.id)
   redirect("/akun")
 }

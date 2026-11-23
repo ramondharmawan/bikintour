@@ -514,6 +514,7 @@ begin
     fee := fee + c.service_fee_flat_idr;
   end if;
   seats := p_adults + p_children + case when f.infant_consumes_seat then p_infants else 0 end;
+  -- Jangan paparkan komisi platform ke klien publik; hanya harga & biaya layanan.
   return jsonb_build_object(
     'departure_id', d.id,
     'seats', seats,
@@ -529,8 +530,6 @@ begin
     'service_fee_bps', c.service_fee_bps,
     'service_fee_flat_idr', case when subtotal > 0 then c.service_fee_flat_idr else 0 end,
     'total_idr', subtotal + fee,
-    'commission_bps', c.commission_bps,
-    'commission_idr', public.rupiah_mul_bps(subtotal, c.commission_bps),
     'infant_consumes_seat', f.infant_consumes_seat,
     'infant_policy', f.infant_policy,
     'cancel_policy', f.cancel_policy,

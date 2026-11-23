@@ -356,7 +356,7 @@ grant execute on function public.create_booking(jsonb, text, text, text, integer
 grant execute on function public.admin_create_booking(jsonb, text, text, text, uuid, boolean, text) to authenticated;
 grant execute on function public.confirm_booking_payment(uuid, text, text) to authenticated;
 grant execute on function public.check_in_ticket(text, uuid, text) to authenticated;
-grant execute on function public.expire_unpaid_bookings() to authenticated;
+-- expire_unpaid_bookings hanya service_role / cron (bukan pengunjung).
 grant execute on function public.refund_booking_item(uuid, text) to authenticated;
 grant execute on function public.submit_change_request(uuid, text, timestamptz, timestamptz, uuid, text) to authenticated;
 grant execute on function public.review_change_request(uuid, boolean, text) to authenticated;
