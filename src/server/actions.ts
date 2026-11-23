@@ -39,9 +39,7 @@ function hashBucket(value: string) {
 
 async function clientIp() {
   const h = await headers()
-  // Proxy tepercaya menambahkan hop di kanan; entri kiri bisa dipalsukan klien.
-  const realIp = h.get("x-real-ip")?.split(",")[0]?.trim()
-  if (realIp) return realIp
+  // Hanya hop terakhir X-Forwarded-For (ditambah proxy). Jangan percaya x-real-ip klien.
   const forwarded = h.get("x-forwarded-for")
   if (forwarded) {
     const parts = forwarded.split(",").map((part) => part.trim()).filter(Boolean)
@@ -90,6 +88,22 @@ async function enforceRateLimit(
   return { ok: true as const }
 }
 
+async function enforceSignupRateLimit(
+  admin: ReturnType<typeof createAdminClient>,
+  bucket: string,
+  limit: number,
+  windowSeconds = 3600,
+) {
+  const { data, error } = await admin.rpc("claim_signup_rate_limit", {
+    p_bucket: bucket,
+    p_limit: limit,
+    p_window_seconds: windowSeconds,
+  })
+  if (error) return { ok: false as const, error: error.message }
+  if (!data) return { ok: false as const, error: "Terlalu banyak percobaan. Coba lagi nanti." }
+  return { ok: true as const }
+}
+
 export async function setLocale(locale: Locale) {
   if (!isLocale(locale)) return
   const jar = await cookies()
@@ -129,20 +143,20 @@ export async function signUp(formData: FormData) {
   if (!email || !EMAIL_RE.test(email) || email.length > 160) go("/daftar", "Email tidak valid.")
   if (password.length < 8) go("/daftar", "Kata sandi minimal 8 karakter.")
   const ip = await clientIp()
-  // Sebelum login, RPC rate-limit tidak diekspos ke anon; pakai batas lokal di server.
-  const ipLimit = await enforceRateLimit(null, `signup:ip:${hashBucket(ip)}`, 3, 3600, { allowLocal: true })
+  // Batas durable lewat service role (bukan Map in-memory per proses).
+  let admin
+  try {
+    admin = createAdminClient()
+  } catch {
+    go("/daftar", "Pendaftaran sementara tidak tersedia. Coba lagi nanti.")
+  }
+  const ipLimit = await enforceSignupRateLimit(admin, `signup:ip:${hashBucket(ip)}`, 3, 3600)
   if (!ipLimit.ok) go("/daftar", ipLimit.error)
-  const emailLimit = await enforceRateLimit(null, `signup:email:${hashBucket(email)}`, 2, 3600, {
-    allowLocal: true,
-  })
+  const emailLimit = await enforceSignupRateLimit(admin, `signup:email:${hashBucket(email)}`, 2, 3600)
   if (!emailLimit.ok) go("/daftar", emailLimit.error)
-  const sendLimit = await enforceRateLimit(null, `signup:verify-send:${hashBucket(ip)}`, 3, 3600, {
-    allowLocal: true,
-  })
+  const sendLimit = await enforceSignupRateLimit(admin, `signup:verify-send:${hashBucket(ip)}`, 3, 3600)
   if (!sendLimit.ok) go("/daftar", sendLimit.error)
-  const globalSend = await enforceRateLimit(null, "signup:verify-send:global", 40, 3600, {
-    allowLocal: true,
-  })
+  const globalSend = await enforceSignupRateLimit(admin, "signup:verify-send:global", 40, 3600)
   if (!globalSend.ok) go("/daftar", "Pendaftaran sedang dibatasi. Coba lagi nanti.")
   const { data, error } = await supabase.auth.signUp({
     email,
@@ -236,7 +250,12 @@ export async function placeBooking(formData: FormData) {
   const supabase = await createClient()
   const { data } = await supabase.auth.getUser()
   if (!data.user) go(`/masuk?next=/jadwal/${formData.get("departure_id")}`)
-  const passengers = readPassengers(formData)
+  let passengers
+  try {
+    passengers = readPassengers(formData)
+  } catch (error) {
+    go(`/jadwal/${formData.get("departure_id")}`, error instanceof Error ? error.message : "Data penumpang tidak valid.")
+  }
   const legs = [
     { departure_id: String(formData.get("departure_id")), passengers },
   ]
@@ -254,12 +273,18 @@ export async function placeBooking(formData: FormData) {
   redirect(`/akun/pesanan/${bookingId}`)
 }
 
+const MAX_PASSENGERS = 20
+
 function readPassengers(formData: FormData) {
-  const count = Number(formData.get("passenger_count") || 0)
+  const raw = Number(formData.get("passenger_count") || 0)
+  if (!Number.isFinite(raw) || raw < 1 || raw > MAX_PASSENGERS) {
+    throw new Error(`Jumlah penumpang harus 1–${MAX_PASSENGERS}.`)
+  }
+  const count = Math.floor(raw)
   const passengers = []
   for (let i = 0; i < count; i += 1) {
     passengers.push({
-      name: String(formData.get(`passenger_name_${i}`) || ""),
+      name: String(formData.get(`passenger_name_${i}`) || "").slice(0, 120),
       type: String(formData.get(`passenger_type_${i}`) || "adult"),
     })
   }
@@ -531,7 +556,18 @@ export async function refundItem(formData: FormData) {
 
 export async function adminBooking(formData: FormData) {
   const supabase = await createClient()
-  const passengers = readPassengers(formData)
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+  if (!user) go("/masuk?next=/admin/booking", "Masuk dulu sebagai staf platform.")
+  const { data: ctx, error: ctxError } = await supabase.rpc("session_context")
+  if (ctxError || !ctx?.platform_role) go("/admin/booking", "Hanya staf platform yang boleh membuat pesanan manual.")
+  let passengers
+  try {
+    passengers = readPassengers(formData)
+  } catch (error) {
+    go("/admin/booking", error instanceof Error ? error.message : "Data penumpang tidak valid.")
+  }
   const { data, error } = await supabase.rpc("admin_create_booking", {
     p_legs: [{ departure_id: String(formData.get("departure_id")), passengers }],
     p_contact_name: String(formData.get("contact_name") || ""),
