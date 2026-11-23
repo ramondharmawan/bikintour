@@ -33,47 +33,46 @@ export async function SiteHeader() {
             </Link>
           ))}
         </nav>
-        <div className="ml-auto hidden items-center gap-2 md:flex">
+        <div className="ml-auto flex items-center gap-2">
           <LanguageSwitcher locale={locale} />
-          <AccountActions
-            user={Boolean(user)}
-            links={accountLinks}
-            signInLabel={dict.nav.signIn}
-            signUpLabel={dict.nav.signUp}
-            signOutLabel={dict.nav.signOut}
-          />
+          <div className="hidden items-center gap-2 md:flex">
+            <AccountActions
+              user={Boolean(user)}
+              links={accountLinks}
+              signInLabel={dict.nav.signIn}
+              signUpLabel={dict.nav.signUp}
+              signOutLabel={dict.nav.signOut}
+            />
+          </div>
+          <details className="relative md:hidden">
+            <summary className="cursor-pointer list-none rounded-md border px-3 py-2 text-sm [&::-webkit-details-marker]:hidden">
+              {dict.nav.menu}
+            </summary>
+            <nav className="absolute right-0 z-40 mt-2 flex w-56 flex-col gap-1 rounded-xl border bg-background p-2 shadow-lg">
+              {publicLinks.map((link) => (
+                <Link key={link.href} href={link.href} className="rounded-lg px-2 py-2 text-sm hover:bg-secondary">
+                  {link.label}
+                </Link>
+              ))}
+              {accountLinks.map((link) => (
+                <Link key={link.href} href={link.href} className="rounded-lg px-2 py-2 text-sm hover:bg-secondary">
+                  {link.label}
+                </Link>
+              ))}
+              {user ? (
+                <form action={signOut}>
+                  <button className="w-full rounded-lg px-2 py-2 text-left text-sm hover:bg-secondary" type="submit">
+                    {dict.nav.signOut}
+                  </button>
+                </form>
+              ) : (
+                <Link href="/masuk" className="rounded-lg px-2 py-2 text-sm hover:bg-secondary">
+                  {dict.nav.signIn}
+                </Link>
+              )}
+            </nav>
+          </details>
         </div>
-        <details className="relative ml-auto md:hidden">
-          <summary className="cursor-pointer list-none rounded-md border px-3 py-2 text-sm [&::-webkit-details-marker]:hidden">
-            {dict.nav.menu}
-          </summary>
-          <nav className="absolute right-0 z-40 mt-2 flex w-56 flex-col gap-1 rounded-xl border bg-background p-2 shadow-lg">
-            <div className="px-2 py-1">
-              <LanguageSwitcher locale={locale} compact />
-            </div>
-            {publicLinks.map((link) => (
-              <Link key={link.href} href={link.href} className="rounded-lg px-2 py-2 text-sm hover:bg-secondary">
-                {link.label}
-              </Link>
-            ))}
-            {accountLinks.map((link) => (
-              <Link key={link.href} href={link.href} className="rounded-lg px-2 py-2 text-sm hover:bg-secondary">
-                {link.label}
-              </Link>
-            ))}
-            {user ? (
-              <form action={signOut}>
-                <button className="w-full rounded-lg px-2 py-2 text-left text-sm hover:bg-secondary" type="submit">
-                  {dict.nav.signOut}
-                </button>
-              </form>
-            ) : (
-              <Link href="/masuk" className="rounded-lg px-2 py-2 text-sm hover:bg-secondary">
-                {dict.nav.signIn}
-              </Link>
-            )}
-          </nav>
-        </details>
       </div>
     </header>
   )
