@@ -2,7 +2,10 @@
 
 import { redirect } from "next/navigation"
 import {
+  clientIp,
+  enforceRateLimit,
   go,
+  hashBucket,
   message,
   readPassengers,
   requireOperatorAccess,
@@ -15,7 +18,12 @@ import {
 export async function placeBooking(formData: FormData) {
   const departureId = safeUuid(formData.get("departure_id"))
   if (!departureId) go("/jadwal", "Keberangkatan tidak valid.")
-  const { supabase } = await requireSignedIn(`/jadwal/${departureId}`)
+  const { supabase, user } = await requireSignedIn(`/jadwal/${departureId}`)
+  const ip = await clientIp()
+  const userLimit = await enforceRateLimit(supabase, `booking:user:${user.id}`, 10, 3600)
+  if (!userLimit.ok) go(`/jadwal/${departureId}`, userLimit.error)
+  const ipLimit = await enforceRateLimit(supabase, `booking:ip:${hashBucket(ip)}`, 20, 3600)
+  if (!ipLimit.ok) go(`/jadwal/${departureId}`, ipLimit.error)
   let passengers
   try {
     passengers = readPassengers(formData)
