@@ -2,7 +2,7 @@ import Link from "next/link"
 import { DashboardShell } from "@/components/dashboard-shell"
 import { adminLinks } from "@/components/nav"
 import { requirePlatform } from "@/lib/session"
-import { chooseOperator } from "@/server/actions"
+import { chooseOperator } from "@/server/auth-actions"
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const { supabase, ctx } = await requirePlatform()

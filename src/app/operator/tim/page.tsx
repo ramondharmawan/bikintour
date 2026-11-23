@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { label } from "@/lib/format"
 import { requireOperator } from "@/lib/session"
-import { inviteMember } from "@/server/actions"
+import { inviteMember } from "@/server/admin-actions"
 
 export const dynamic = "force-dynamic"
 

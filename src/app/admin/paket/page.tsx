@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { requirePlatform } from "@/lib/session"
-import { savePackage } from "@/server/actions"
+import { savePackage } from "@/server/admin-actions"
 
 export const dynamic = "force-dynamic"
 

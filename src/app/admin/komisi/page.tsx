@@ -2,7 +2,7 @@ import { Flash } from "@/components/flash"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { requirePlatform } from "@/lib/session"
-import { saveCommission } from "@/server/actions"
+import { saveCommission } from "@/server/admin-actions"
 
 export const dynamic = "force-dynamic"
 

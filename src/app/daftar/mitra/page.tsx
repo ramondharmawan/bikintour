@@ -4,7 +4,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { requireUser } from "@/lib/session"
-import { registerOperator } from "@/server/actions"
+import { registerOperator } from "@/server/auth-actions"
 
 export default async function PartnerPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const query = await searchParams

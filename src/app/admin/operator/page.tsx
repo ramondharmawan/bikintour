@@ -4,7 +4,7 @@ import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { label } from "@/lib/format"
 import { requirePlatform } from "@/lib/session"
-import { createOperator, reviewDocument, setOperatorStatus } from "@/server/actions"
+import { createOperator, reviewDocument, setOperatorStatus } from "@/server/admin-actions"
 
 export const dynamic = "force-dynamic"
 

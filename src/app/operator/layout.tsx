@@ -2,7 +2,7 @@ import { DashboardShell } from "@/components/dashboard-shell"
 import { operatorLinks } from "@/components/nav"
 import { label } from "@/lib/format"
 import { requireOperator } from "@/lib/session"
-import { chooseOperator } from "@/server/actions"
+import { chooseOperator } from "@/server/auth-actions"
 
 export default async function OperatorLayout({ children }: { children: React.ReactNode }) {
   const { ctx, operatorId, membership, asPlatform } = await requireOperator()

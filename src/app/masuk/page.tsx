@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { getI18n } from "@/i18n/get-locale"
 import { safePath } from "@/lib/session"
-import { signIn } from "@/server/actions"
+import { signIn } from "@/server/auth-actions"
 
 export default async function SignInPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const query = await searchParams

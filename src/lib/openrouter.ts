@@ -159,7 +159,9 @@ export async function generateAiTourPlan(input: OpenRouterTripContext): Promise<
     return { plan: mockPlan(input), model: "fallback-local", usedFallback: true }
   }
 
-  const model = process.env.OPENROUTER_MODEL || "openai/gpt-4o-mini"
+  const rawModel = process.env.OPENROUTER_MODEL || "openai/gpt-4o-mini"
+  const model = /^[a-z0-9_./:-]{3,80}$/i.test(rawModel) ? rawModel : "openai/gpt-4o-mini"
+  // URL tetap ke OpenRouter — tidak menerima host dari input pengunjung.
   const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
     method: "POST",
     headers: {

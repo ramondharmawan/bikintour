@@ -6,7 +6,7 @@ import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { getI18n } from "@/i18n/get-locale"
 import { getSession } from "@/lib/session"
-import { createAiTour } from "@/server/actions"
+import { createAiTour } from "@/server/ai-actions"
 
 export const dynamic = "force-dynamic"
 

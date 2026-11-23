@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button"
 import { getI18n } from "@/i18n/get-locale"
 import { brand } from "@/lib/brand"
 import { getSession } from "@/lib/session"
-import { signOut } from "@/server/actions"
+import { signOut } from "@/server/auth-actions"
 
 export async function SiteHeader() {
   const { locale, dict } = await getI18n()

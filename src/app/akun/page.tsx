@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { label, rupiah, whenWita } from "@/lib/format"
 import { requireUser } from "@/lib/session"
-import { markRead, updateProfile } from "@/server/actions"
+import { markRead, updateProfile } from "@/server/auth-actions"
 
 export const dynamic = "force-dynamic"
 

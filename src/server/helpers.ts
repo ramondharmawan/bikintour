@@ -1,0 +1,170 @@
+import { createHash } from "node:crypto"
+import { headers } from "next/headers"
+import { redirect } from "next/navigation"
+import { safePath, type SessionContext } from "@/lib/session"
+import { createAdminClient } from "@/lib/supabase/admin"
+import { createClient } from "@/lib/supabase/server"
+
+export const EMAIL_RE = /^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i
+export const UUID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+export const TOKEN_RE = /^[A-Za-z0-9_-]{8,200}$/
+export const MAX_PASSENGERS = 20
+
+export async function requireSignedIn(back: string) {
+  const supabase = await createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+  if (!user) go(`/masuk?next=${encodeURIComponent(safePath(back, "/akun"))}`)
+  return { supabase, user }
+}
+
+export async function requirePlatformStaff(back: string) {
+  const { supabase, user } = await requireSignedIn(back)
+  const { data: ctx, error } = await supabase.rpc("session_context")
+  const session = ctx as SessionContext | null
+  if (error || !session?.platform_role) {
+    go(safePath(back, "/"), "Hanya staf platform yang boleh melakukan aksi ini.")
+  }
+  return { supabase, user, ctx: session }
+}
+
+/** Redirect lokal aman — path dari form selalu melewati safePath. */
+export function go(path: string, error?: string, ok?: string): never {
+  const raw = (path || "/").trim() || "/"
+  const qIndex = raw.indexOf("?")
+  const pathname = qIndex >= 0 ? raw.slice(0, qIndex) : raw
+  const existing = qIndex >= 0 ? raw.slice(qIndex + 1) : ""
+  const base = safePath(pathname, "/")
+  const params = new URLSearchParams(existing)
+  if (params.has("next")) {
+    params.set("next", safePath(params.get("next") || "/", "/"))
+  }
+  if (error) params.set("error", error.slice(0, 300))
+  if (ok) params.set("ok", ok.slice(0, 300))
+  const q = params.toString()
+  redirect(q ? `${base}?${q}` : base)
+}
+
+export function message(error: { message: string } | null) {
+  return error?.message ?? "Terjadi kesalahan."
+}
+
+export function hashBucket(value: string) {
+  return createHash("sha256").update(value).digest("hex").slice(0, 32)
+}
+
+export function safeUuid(value: unknown, fallback = ""): string {
+  const s = String(value ?? "").trim()
+  return UUID_RE.test(s) ? s : fallback
+}
+
+export function safeToken(value: unknown, fallback = ""): string {
+  const s = String(value ?? "").trim()
+  return TOKEN_RE.test(s) ? s : fallback
+}
+
+export function safeBack(value: unknown, fallback: string): string {
+  return safePath(String(value ?? "").trim() || fallback, fallback)
+}
+
+export async function clientIp() {
+  const h = await headers()
+  // Hanya hop terakhir X-Forwarded-For (ditambah proxy). Jangan percaya x-real-ip klien.
+  const forwarded = h.get("x-forwarded-for")
+  if (forwarded) {
+    const parts = forwarded.split(",").map((part) => part.trim()).filter(Boolean)
+    if (parts.length > 0) return parts[parts.length - 1]!
+  }
+  return "unknown"
+}
+
+const localRateBuckets = new Map<string, { hits: number; windowStart: number }>()
+const LOCAL_BUCKET_CAP = 2_000
+
+function claimLocalRateLimit(bucket: string, limit: number, windowSeconds: number) {
+  const now = Date.now()
+  if (localRateBuckets.size > LOCAL_BUCKET_CAP) {
+    const cutoff = now - windowSeconds * 1000
+    for (const [key, value] of localRateBuckets) {
+      if (value.windowStart < cutoff) localRateBuckets.delete(key)
+    }
+    if (localRateBuckets.size > LOCAL_BUCKET_CAP) localRateBuckets.clear()
+  }
+  const current = localRateBuckets.get(bucket)
+  if (!current || now - current.windowStart > windowSeconds * 1000) {
+    localRateBuckets.set(bucket, { hits: 1, windowStart: now })
+    return true
+  }
+  if (current.hits >= limit) return false
+  current.hits += 1
+  return true
+}
+
+export async function enforceRateLimit(
+  _supabase: Awaited<ReturnType<typeof createClient>> | null,
+  bucket: string,
+  limit: number,
+  windowSeconds = 3600,
+  opts?: { allowLocal?: boolean },
+) {
+  try {
+    const admin = createAdminClient()
+    const { data, error } = await admin.rpc("claim_rate_limit", {
+      p_bucket: bucket.slice(0, 120),
+      p_limit: limit,
+      p_window_seconds: windowSeconds,
+    })
+    if (!error) {
+      if (!data) return { ok: false as const, error: "Terlalu banyak percobaan. Coba lagi nanti." }
+      return { ok: true as const }
+    }
+    if (!opts?.allowLocal) return { ok: false as const, error: error.message }
+  } catch (error) {
+    if (!opts?.allowLocal) {
+      return {
+        ok: false as const,
+        error: error instanceof Error ? error.message : "Batas laju tidak tersedia.",
+      }
+    }
+  }
+  if (!opts?.allowLocal) return { ok: false as const, error: "Batas laju tidak tersedia." }
+  if (!claimLocalRateLimit(bucket, limit, windowSeconds)) {
+    return { ok: false as const, error: "Terlalu banyak percobaan. Coba lagi nanti." }
+  }
+  return { ok: true as const }
+}
+
+export async function enforceSignupRateLimit(
+  admin: ReturnType<typeof createAdminClient>,
+  bucket: string,
+  limit: number,
+  windowSeconds = 3600,
+) {
+  const { data, error } = await admin.rpc("claim_signup_rate_limit", {
+    p_bucket: bucket,
+    p_limit: limit,
+    p_window_seconds: windowSeconds,
+  })
+  if (error) return { ok: false as const, error: error.message }
+  if (!data) return { ok: false as const, error: "Terlalu banyak percobaan. Coba lagi nanti." }
+  return { ok: true as const }
+}
+
+export function readPassengers(formData: FormData) {
+  const raw = Number(formData.get("passenger_count") || 0)
+  if (!Number.isFinite(raw) || raw < 1 || raw > MAX_PASSENGERS) {
+    throw new Error(`Jumlah penumpang harus 1–${MAX_PASSENGERS}.`)
+  }
+  const count = Math.floor(raw)
+  const passengers = []
+  for (let i = 0; i < count; i += 1) {
+    const type = String(formData.get(`passenger_type_${i}`) || "adult")
+    passengers.push({
+      name: String(formData.get(`passenger_name_${i}`) || "").slice(0, 120),
+      type: type === "child" || type === "infant" ? type : "adult",
+    })
+  }
+  return passengers
+}

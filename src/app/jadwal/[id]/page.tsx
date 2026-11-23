@@ -10,7 +10,7 @@ import { rupiah, whenWita } from "@/lib/format"
 import { getSession } from "@/lib/session"
 import { t } from "@/i18n/dictionaries"
 import { getI18n } from "@/i18n/get-locale"
-import { placeBooking } from "@/server/actions"
+import { placeBooking } from "@/server/booking-actions"
 
 export const dynamic = "force-dynamic"
 

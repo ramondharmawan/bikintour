@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { whenWita } from "@/lib/format"
 import { requireOperator } from "@/lib/session"
-import { checkIn } from "@/server/actions"
+import { checkIn } from "@/server/booking-actions"
 
 export const dynamic = "force-dynamic"
 

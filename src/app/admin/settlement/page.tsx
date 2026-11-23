@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { label, rupiah } from "@/lib/format"
 import { requirePlatform } from "@/lib/session"
-import { buildSettlement, markSettlementPaid } from "@/server/actions"
+import { buildSettlement, markSettlementPaid } from "@/server/admin-actions"
 
 export const dynamic = "force-dynamic"
 

@@ -40,9 +40,14 @@ export default async function BookingPage({
       </div>
       <div className="space-y-3">
         {await Promise.all((items ?? []).map(async (item) => {
-          const svg = item.ticket_status === "issued" || item.ticket_status === "checked_in"
-            ? await QRCode.toString(item.ticket_code, { type: "svg", margin: 1, width: 160 })
-            : ""
+          const qrDataUrl =
+            item.ticket_status === "issued" || item.ticket_status === "checked_in"
+              ? await QRCode.toDataURL(String(item.ticket_code || "").slice(0, 64), {
+                  margin: 1,
+                  width: 160,
+                  errorCorrectionLevel: "M",
+                })
+              : ""
           const departure = Array.isArray(item.departures) ? item.departures[0] : item.departures
           const route = departure && (Array.isArray(departure.routes) ? departure.routes[0] : departure.routes)
           return (
@@ -51,7 +56,12 @@ export default async function BookingPage({
               <p className="text-sm">{item.operator_brand} · {route?.name} · {whenWita(departure?.depart_at)}</p>
               <p className="text-sm">Dasar {rupiah(item.base_price_idr)} + layanan {rupiah(item.service_fee_idr)} = {rupiah(item.customer_charge_idr)}</p>
               <p className="text-sm">Tiket {item.ticket_code} · {label(item.ticket_status)}</p>
-              {svg ? <div className="mt-2 w-40" dangerouslySetInnerHTML={{ __html: svg }} /> : <p className="text-xs text-muted-foreground">Kode QR muncul setelah pembayaran tercatat.</p>}
+              {qrDataUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element -- data URL QR lokal, bukan aset remote
+                <img src={qrDataUrl} alt={`QR tiket ${item.ticket_code}`} width={160} height={160} className="mt-2 w-40" />
+              ) : (
+                <p className="text-xs text-muted-foreground">Kode QR muncul setelah pembayaran tercatat.</p>
+              )}
             </article>
           )
         }))}

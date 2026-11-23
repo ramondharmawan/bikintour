@@ -5,7 +5,8 @@ import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { label } from "@/lib/format"
 import { requireOperator } from "@/lib/session"
-import { saveOperatorProfile, uploadDocument } from "@/server/actions"
+import { saveOperatorProfile } from "@/server/fleet-actions"
+import { uploadDocument } from "@/server/admin-actions"
 
 export const dynamic = "force-dynamic"
 

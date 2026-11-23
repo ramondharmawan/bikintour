@@ -1,7 +1,7 @@
 import { Flash } from "@/components/flash"
 import { Button } from "@/components/ui/button"
 import { requireUser } from "@/lib/session"
-import { acceptInvite } from "@/server/actions"
+import { acceptInvite } from "@/server/admin-actions"
 
 export default async function InvitePage({
   params,
