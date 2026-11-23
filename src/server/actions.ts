@@ -18,6 +18,7 @@ import {
 import { witaInputToIso } from "@/lib/format"
 import { generateAiTourPlan } from "@/lib/openrouter"
 import { safePath } from "@/lib/session"
+import { createAdminClient } from "@/lib/supabase/admin"
 import { createClient } from "@/lib/supabase/server"
 
 function go(path: string, error?: string, ok?: string): never {
@@ -154,23 +155,27 @@ export async function signUp(formData: FormData) {
   if (!userId || !(data.user?.identities?.length)) {
     go("/masuk", undefined, "Jika email baru, cek kotak masuk untuk tautan verifikasi.")
   }
-  const mailed = await issueVerificationEmail(supabase, userId, email)
+  const mailed = await issueVerificationEmail(userId, email)
   if (!mailed.ok) go("/daftar", mailed.error)
   go("/masuk", undefined, "Cek email Anda untuk tautan verifikasi, lalu masuk.")
 }
 
-async function issueVerificationEmail(
-  supabase: Awaited<ReturnType<typeof createClient>>,
-  userId: string,
-  email: string,
-) {
+async function issueVerificationEmail(userId: string, email: string) {
   const { token, hash } = newEmailToken()
-  const { error } = await supabase.rpc("request_email_verification", {
-    p_user: userId,
-    p_email: email,
-    p_token_hash: hash,
-  })
-  if (error) return { ok: false as const, error: error.message }
+  try {
+    const admin = createAdminClient()
+    const { error } = await admin.rpc("request_email_verification", {
+      p_user: userId,
+      p_email: email,
+      p_token_hash: hash,
+    })
+    if (error) return { ok: false as const, error: error.message }
+  } catch (error) {
+    return {
+      ok: false as const,
+      error: error instanceof Error ? error.message : "Server verifikasi belum dikonfigurasi.",
+    }
+  }
   const link = `${appBaseUrl()}/verifikasi/${token}`
   const sent = await sendResendEmail({
     to: email,
