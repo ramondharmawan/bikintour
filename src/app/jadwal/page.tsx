@@ -99,7 +99,7 @@ export default async function SchedulePage({
   let selectedOutbound: Trip | null = null
   let error: { message: string } | null = null
   let cities: string[] = []
-  let sampleRoutes: Array<{ asal: string; tujuan: string }> = []
+  const sampleRoutes: Array<{ asal: string; tujuan: string }> = []
 
   try {
     const supabase = await createClient()

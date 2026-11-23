@@ -121,7 +121,7 @@ export default async function DeparturePage({
         <BookingTripType
           departureId={id}
           adults={adults}
-          children={children}
+          childCount={children}
           infants={infants}
           initialJenis={jenis}
           initialReturnId={selectedReturnId}

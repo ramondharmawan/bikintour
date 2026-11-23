@@ -19,7 +19,7 @@ type ReturnOption = {
 type Props = {
   departureId: string
   adults: number
-  children: number
+  childCount: number
   infants: number
   initialJenis: "sj" | "pp"
   initialReturnId: string
@@ -29,7 +29,7 @@ type Props = {
 export function BookingTripType({
   departureId,
   adults,
-  children,
+  childCount,
   infants,
   initialJenis,
   initialReturnId,
@@ -43,7 +43,7 @@ export function BookingTripType({
   function refresh(nextJenis: "sj" | "pp", nextPulang: string) {
     const params = new URLSearchParams()
     params.set("dewasa", String(adults))
-    params.set("anak", String(children))
+    params.set("anak", String(childCount))
     params.set("bayi", String(infants))
     params.set("jenis", nextJenis)
     if (nextJenis === "pp" && nextPulang) params.set("pulang", nextPulang)
@@ -89,7 +89,7 @@ export function BookingTripType({
           event.preventDefault()
           const form = new FormData(event.currentTarget)
           const nextAdults = String(form.get("dewasa") || adults)
-          const nextChildren = String(form.get("anak") || children)
+          const nextChildren = String(form.get("anak") || childCount)
           const nextInfants = String(form.get("bayi") || infants)
           const params = new URLSearchParams({
             dewasa: nextAdults,
@@ -109,7 +109,7 @@ export function BookingTripType({
         </label>
         <label className="text-xs">
           Anak
-          <input className="mt-1 h-9 w-full rounded-md border px-2" type="number" min={0} name="anak" defaultValue={children} />
+          <input className="mt-1 h-9 w-full rounded-md border px-2" type="number" min={0} name="anak" defaultValue={childCount} />
         </label>
         <label className="text-xs">
           Bayi
