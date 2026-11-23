@@ -1,4 +1,7 @@
--- RPC sensitif: service_role saja atau dinonaktifkan dari klien.
+-- Assert postur keamanan akhir (mudah ditinjau penuh).
+-- RPC internal/service-only; klien tidak punya EXECUTE.
+
+revoke all on function public.write_audit(text, text, uuid, uuid, jsonb, jsonb) from public, anon, authenticated;
 
 revoke all on function public.claim_rate_limit(text, integer, integer) from public, anon, authenticated;
 grant execute on function public.claim_rate_limit(text, integer, integer) to service_role;
@@ -18,15 +21,8 @@ grant execute on function public.expire_unpaid_bookings() to service_role;
 revoke all on function public.resolve_fare(uuid, date) from public, anon, authenticated;
 revoke all on function public.resolve_commission(uuid, date) from public, anon, authenticated;
 
-create or replace function public.claim_first_platform_admin()
-returns void
-language plpgsql
-security definer
-set search_path = public
-as $$
-begin
-  raise exception 'admin platform hanya ditambahkan oleh pengelola sistem';
-end
-$$;
-
 revoke all on function public.claim_first_platform_admin() from public, anon, authenticated;
+
+-- Pembayaran: hanya staf platform (bukan simulasi pelanggan).
+revoke all on function public.confirm_booking_payment(uuid, text, text) from public, anon;
+grant execute on function public.confirm_booking_payment(uuid, text, text) to authenticated;
