@@ -1,30 +1,32 @@
--- Batasi permintaan verifikasi per email agar Resend tidak dibanjiri.
+-- Batasi permintaan verifikasi per email; hanya service role (server app).
 
-create or replace function public.request_email_verification(p_user uuid, p_email text, p_token_hash text)
-returns void
+create or replace function public.request_email_verification(
+  p_user uuid,
+  p_email text,
+  p_token_hash text
+) returns void
 language plpgsql
 security definer
 set search_path = public
 as $$
 declare
   v_recent integer;
+  v_role text := coalesce(auth.jwt() ->> 'role', '');
 begin
+  if v_role is distinct from 'service_role' then
+    raise exception 'verifikasi email hanya dari server aplikasi';
+  end if;
   if p_user is null or p_token_hash is null or char_length(p_token_hash) < 32 then
     raise exception 'permintaan verifikasi tidak valid';
   end if;
   if p_email is null or position('@' in p_email) = 0 then
     raise exception 'email tidak valid';
   end if;
-  if auth.uid() is not null then
-    if auth.uid() is distinct from p_user then
-      raise exception 'verifikasi hanya untuk akun sendiri';
-    end if;
-  elsif not exists (
+  if not exists (
     select 1 from auth.users u
     where u.id = p_user
       and lower(u.email) = lower(btrim(p_email))
       and u.email_confirmed_at is null
-      and u.created_at > now() - interval '30 minutes'
   ) then
     raise exception 'akun belum siap diverifikasi';
   end if;
@@ -43,3 +45,6 @@ begin
   values (p_user, lower(btrim(p_email)), p_token_hash, now() + interval '24 hours');
 end
 $$;
+
+revoke all on function public.request_email_verification(uuid, text, text) from public, anon, authenticated;
+grant execute on function public.request_email_verification(uuid, text, text) to service_role;
