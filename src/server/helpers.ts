@@ -169,13 +169,34 @@ export async function enforceRateLimit(
   return { ok: true as const }
 }
 
-/** Batas percobaan masuk: per IP dan per email (hash). Fallback lokal jika RPC tidak siap. */
+/**
+ * Batas percobaan masuk: per IP dan per email (hash).
+ * Wajib RPC durable — tanpa fallback memori (gagal tertutup jika batas laju tidak siap).
+ */
 export async function enforceLoginRateLimit(email: string, ip: string) {
   const emailKey = `login:email:${hashBucket(email.trim().toLowerCase())}`
   const ipKey = `login:ip:${hashBucket(ip || "unknown")}`
-  const emailLimit = await enforceRateLimit(null, emailKey, 10, 900, { allowLocal: true })
-  if (!emailLimit.ok) return emailLimit
-  return enforceRateLimit(null, ipKey, 30, 900, { allowLocal: true })
+  const emailLimit = await enforceRateLimit(null, emailKey, 10, 900)
+  if (!emailLimit.ok) {
+    return {
+      ok: false as const,
+      error:
+        emailLimit.error.includes("Terlalu banyak")
+          ? emailLimit.error
+          : "Batas masuk sementara tidak tersedia. Coba lagi sebentar.",
+    }
+  }
+  const ipLimit = await enforceRateLimit(null, ipKey, 30, 900)
+  if (!ipLimit.ok) {
+    return {
+      ok: false as const,
+      error:
+        ipLimit.error.includes("Terlalu banyak")
+          ? ipLimit.error
+          : "Batas masuk sementara tidak tersedia. Coba lagi sebentar.",
+    }
+  }
+  return { ok: true as const }
 }
 
 export function publicAuthError(raw: string | null | undefined) {

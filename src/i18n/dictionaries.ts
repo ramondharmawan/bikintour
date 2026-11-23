@@ -136,8 +136,10 @@ const dict = {
       aiTitle: "Susun itinerary dari jadwal boat yang ada",
       aiEyebrow: "Paket AI",
       aiIntro:
-        "Dengan menekan Buat paket AI, asal/tujuan, anggaran, minat, dan cuplikan katalog publik dikirim ke OpenRouter (pihak ketiga) untuk menyusun rencana. Tidak ada email atau data akun yang dikirim. Tiket boat tetap dipesan terpisah. Maksimal 5 rencana per jam per akun.",
+        "Paket AI memakai OpenRouter (pihak ketiga). Hanya konteks trip yang Anda isi dan cuplikan katalog publik yang dikirim — tanpa email atau data akun. Tiket boat tetap dipesan terpisah. Maksimal 5 rencana per jam per akun.",
       aiLogin: "Masuk dulu untuk membuat paket AI agar kuota tidak bisa disalahgunakan.",
+      aiConsent:
+        "Saya setuju mengirim asal, tujuan, durasi, anggaran, minat, dan cuplikan katalog ke OpenRouter untuk menyusun rencana ini.",
       days: "Hari",
       travelers: "Penumpang",
       budget: "Anggaran (opsional)",
@@ -302,8 +304,10 @@ const dict = {
       aiTitle: "Build an itinerary from real boat schedules",
       aiEyebrow: "AI package",
       aiIntro:
-        "By creating an AI package, your origin/destination, budget, interests, and a public catalog snippet are sent to OpenRouter (a third party) to draft the plan. Email and account identity are not sent. Boat tickets stay separate. Max 5 plans per hour per account.",
+        "AI packages use OpenRouter (a third party). Only the trip context you enter and a public catalog snippet are sent — not email or account identity. Boat tickets stay separate. Max 5 plans per hour per account.",
       aiLogin: "Sign in first to create AI packages so the quota cannot be abused.",
+      aiConsent:
+        "I agree to send origin, destination, duration, budget, interests, and a catalog snippet to OpenRouter to draft this plan.",
       days: "Days",
       travelers: "Travelers",
       budget: "Budget (optional)",
@@ -468,8 +472,10 @@ const dict = {
       aiTitle: "Соберите маршрут по реальным рейсам",
       aiEyebrow: "AI-пакет",
       aiIntro:
-        "Создавая AI-пакет, вы отправляете маршрут, бюджет, интересы и фрагмент публичного каталога в OpenRouter (третья сторона). Email и данные аккаунта не передаются. Билеты на лодку остаются отдельными. Максимум 5 планов в час на аккаунт.",
+        "AI-пакеты используют OpenRouter (третья сторона). Отправляются только введённый контекст поездки и фрагмент публичного каталога — без email и данных аккаунта. Билеты на лодку остаются отдельными. Максимум 5 планов в час на аккаунт.",
       aiLogin: "Сначала войдите, чтобы создавать AI-пакеты и не злоупотреблять квотой.",
+      aiConsent:
+        "Я согласен отправить маршрут, длительность, бюджет, интересы и фрагмент каталога в OpenRouter для этого плана.",
       days: "Дни",
       travelers: "Путешественники",
       budget: "Бюджет (необязательно)",

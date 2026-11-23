@@ -29,8 +29,12 @@ export async function createAiTour(formData: FormData) {
   const travelers = Number(formData.get("travelers") || 0)
   const budgetRaw = String(formData.get("budget_idr") || "").replace(/\D/g, "").slice(0, 12)
   const budgetIdr = budgetRaw ? Number(budgetRaw) : null
-  const interests = String(formData.get("interests") || "").trim().slice(0, 400)
+  const interests = String(formData.get("interests") || "").trim().slice(0, 120)
+  const consented = String(formData.get("openrouter_consent") || "") === "on"
 
+  if (!consented) {
+    go("/paket/ai", "Centang persetujuan pengiriman data trip ke OpenRouter terlebih dahulu.")
+  }
   if (!origin || !destination) go("/paket/ai", "Isi kota asal dan tujuan.")
   if (!Number.isFinite(days) || days < 1 || days > 14) go("/paket/ai", "Durasi harus 1–14 hari.")
   if (!Number.isFinite(travelers) || travelers < 1 || travelers > 20) {
@@ -62,21 +66,30 @@ export async function createAiTour(formData: FormData) {
   if (reserveError || !planId) go("/paket/ai", message(reserveError))
 
   const since = new Date().toISOString()
-  const [{ data: ports }, { data: packages }, { data: departures }] = await Promise.all([
-    supabase.from("ports").select("city, name").eq("is_active", true).order("city").limit(40),
+  const [{ data: ports }, { data: packages }, { data: departureRows }] = await Promise.all([
+    supabase.from("ports").select("city, name").eq("is_active", true).order("city").limit(20),
     supabase
       .from("tour_packages")
       .select("title, summary, price_idr, duration_label")
       .eq("is_published", true)
       .order("title")
-      .limit(8),
+      .limit(4),
     supabase
       .from("public_departures")
       .select("id, origin_city, destination_city, depart_at, brand_name, boat_name, adult_price_idr, seats_left")
       .gte("depart_at", since)
       .order("depart_at")
-      .limit(24),
+      .limit(40),
   ])
+  const departures = (departureRows ?? [])
+    .filter(
+      (row) =>
+        (row.origin_city === origin && row.destination_city === destination) ||
+        (row.origin_city === destination && row.destination_city === origin) ||
+        row.origin_city === origin ||
+        row.destination_city === destination,
+    )
+    .slice(0, 10)
 
   let generated
   try {
@@ -89,7 +102,7 @@ export async function createAiTour(formData: FormData) {
       interests,
       ports: ports ?? [],
       packages: packages ?? [],
-      departures: departures ?? [],
+      departures,
     })
   } catch (error) {
     await supabase.rpc("release_ai_tour_plan", { p_id: planId })
