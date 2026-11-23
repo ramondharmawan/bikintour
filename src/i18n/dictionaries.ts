@@ -28,6 +28,8 @@ const dict = {
     home: {
       eyebrow: "Makassar · Bali · Indonesia timur",
       headline: "Naik boat tanpa menebak harga di dermaga.",
+      description:
+        "Marketplace tiket boat dan paket tour. Pembayaran pelanggan diterima platform. Hak operator dihitung terpisah dan dicairkan lewat settlement manual.",
       from: "Dari",
       to: "Ke",
       allCities: "Semua kota",
@@ -192,6 +194,8 @@ const dict = {
     home: {
       eyebrow: "Makassar · Bali · Eastern Indonesia",
       headline: "Book a boat without guessing the dock price.",
+      description:
+        "Boat ticket and island tour marketplace. Customer payments go to the platform. Operator payouts are calculated separately and settled manually.",
       from: "From",
       to: "To",
       allCities: "All cities",
@@ -356,6 +360,8 @@ const dict = {
     home: {
       eyebrow: "Макассар · Бали · Восточная Индонезия",
       headline: "Билет на лодку без угадывания цены на причале.",
+      description:
+        "Маркетплейс билетов на лодки и островных туров. Оплата клиентов поступает на платформу. Выплаты операторам считаются отдельно и проводятся вручную.",
       from: "Откуда",
       to: "Куда",
       allCities: "Все города",

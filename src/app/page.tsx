@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { t } from "@/i18n/dictionaries"
 import { getI18n } from "@/i18n/get-locale"
-import { brand, pricingModel } from "@/lib/brand"
+import { pricingModel } from "@/lib/brand"
 import { rupiah, whenWita } from "@/lib/format"
 import { createClient } from "@/lib/supabase/server"
 
@@ -56,7 +56,7 @@ export default async function HomePage() {
           <div>
             <p className="text-sm uppercase tracking-[0.18em] text-primary-foreground/70">{dict.home.eyebrow}</p>
             <h1 className="mt-3 font-display text-5xl leading-[0.95] md:text-7xl">{dict.home.headline}</h1>
-            <p className="mt-4 max-w-xl text-primary-foreground/80">{brand.description}</p>
+            <p className="mt-4 max-w-xl text-primary-foreground/80">{dict.home.description}</p>
           </div>
           <Card className="p-4 text-foreground">
             <form action="/jadwal" className="grid gap-3">
