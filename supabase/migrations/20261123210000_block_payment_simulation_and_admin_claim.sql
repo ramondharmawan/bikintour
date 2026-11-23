@@ -55,8 +55,8 @@ $$;
 
 revoke all on function public.claim_first_platform_admin() from public, anon, authenticated;
 
--- Hapus metode simulasi dari constraint (data lama diganti ke manual jika ada).
-update public.payments set method = 'platform_manual' where method = 'platform_simulation';
+-- Samakan metode pembayaran lama ke manual, lalu kunci constraint.
+update public.payments set method = 'platform_manual' where method is distinct from 'platform_manual';
 alter table public.payments drop constraint if exists payments_method;
 alter table public.payments
   add constraint payments_method check (method in ('platform_manual'));
