@@ -4,20 +4,59 @@ create or replace function public.claim_rate_limit(
   p_bucket text,
   p_limit integer,
   p_window_seconds integer default 3600
-)
-returns boolean
+) returns boolean
 language plpgsql
 security definer
 set search_path = public
 as $$
+declare
+  v_hits integer;
+  v_start timestamptz;
+  v_role text := coalesce(auth.jwt() ->> 'role', '');
 begin
-  return false;
+  if v_role is distinct from 'service_role' then
+    raise exception 'batas laju hanya dari server aplikasi';
+  end if;
+
+  if p_bucket is null or char_length(p_bucket) < 4 or char_length(p_bucket) > 160 then
+    raise exception 'kunci batas tidak valid';
+  end if;
+  if p_limit is null or p_limit < 1 or p_limit > 1000 then
+    raise exception 'batas tidak valid';
+  end if;
+  if p_window_seconds is null or p_window_seconds < 60 or p_window_seconds > 86400 then
+    raise exception 'jendela batas tidak valid';
+  end if;
+
+  insert into public.abuse_buckets (bucket_key, hits, window_start)
+  values (p_bucket, 0, now())
+  on conflict (bucket_key) do nothing;
+
+  select hits, window_start into v_hits, v_start
+  from public.abuse_buckets
+  where bucket_key = p_bucket
+  for update;
+
+  if v_start < now() - make_interval(secs => p_window_seconds) then
+    update public.abuse_buckets
+    set hits = 1, window_start = now()
+    where bucket_key = p_bucket;
+    return true;
+  end if;
+
+  if v_hits >= p_limit then
+    return false;
+  end if;
+
+  update public.abuse_buckets
+  set hits = hits + 1
+  where bucket_key = p_bucket;
+  return true;
 end
 $$;
 
-revoke all on function public.claim_rate_limit(text, integer, integer) from public;
-revoke all on function public.claim_rate_limit(text, integer, integer) from public, anon;
-grant execute on function public.claim_rate_limit(text, integer, integer) to authenticated;
+revoke all on function public.claim_rate_limit(text, integer, integer) from public, anon, authenticated;
+grant execute on function public.claim_rate_limit(text, integer, integer) to service_role;
 
 create or replace function public.reserve_ai_tour_plan(
   p_origin text,
@@ -123,16 +162,7 @@ grant execute on function public.finalize_ai_tour_plan(uuid, jsonb, text) to aut
 grant execute on function public.release_ai_tour_plan(uuid) to authenticated;
 
 -- Batasi request_email_verification: max 3 per email / jam di dalam fungsi.
-create or replace function public.request_email_verification(p_user uuid, p_email text, p_token_hash text)
-returns void
-language plpgsql
-security definer
-set search_path = public
-as $$
-begin
-  null;
-end
-$$;
+-- (definisi akhir public.request_email_verification(p_useruuid,p_emailtext,p_token_hashtext) sudah di migrasi lebih awal)
 
 revoke all on function public.request_email_verification(uuid, text, text) from public;
 revoke all on function public.request_email_verification(uuid, text, text) from public, anon, authenticated;

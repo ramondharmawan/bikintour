@@ -19,14 +19,52 @@ alter table public.email_verifications enable row level security;
 
 revoke all on public.email_verifications from anon, authenticated;
 
-create or replace function public.request_email_verification(p_user uuid, p_email text, p_token_hash text)
-returns void
+create or replace function public.request_email_verification(
+  p_user uuid,
+  p_email text,
+  p_token_hash text
+) returns void
 language plpgsql
 security definer
 set search_path = public
 as $$
+declare
+  v_recent integer;
+  v_role text := coalesce(auth.jwt() ->> 'role', '');
 begin
-  null;
+  if v_role is distinct from 'service_role' then
+    raise exception 'verifikasi email hanya dari server aplikasi';
+  end if;
+
+  if p_user is null or p_token_hash is null or char_length(p_token_hash) < 32 then
+    raise exception 'permintaan verifikasi tidak valid';
+  end if;
+  if p_email is null or position('@' in p_email) = 0 then
+    raise exception 'email tidak valid';
+  end if;
+
+  if not exists (
+    select 1 from auth.users u
+    where u.id = p_user
+      and lower(u.email) = lower(btrim(p_email))
+      and u.email_confirmed_at is null
+  ) then
+    raise exception 'akun belum siap diverifikasi';
+  end if;
+
+  select count(*) into v_recent
+  from public.email_verifications
+  where lower(email) = lower(btrim(p_email))
+    and created_at > now() - interval '1 hour';
+  if v_recent >= 2 then
+    raise exception 'terlalu banyak permintaan verifikasi untuk email ini';
+  end if;
+
+  delete from public.email_verifications
+  where user_id = p_user and consumed_at is null;
+
+  insert into public.email_verifications (user_id, email, token_hash, expires_at)
+  values (p_user, lower(btrim(p_email)), p_token_hash, now() + interval '24 hours');
 end
 $$;
 
@@ -65,56 +103,15 @@ revoke all on function public.request_email_verification(uuid, text, text) from 
 grant execute on function public.request_email_verification(uuid, text, text) to service_role;
 grant execute on function public.confirm_email_verification(text) to anon, authenticated;
 
-create or replace function public.confirm_booking_payment(
-  p_booking uuid,
-  p_method text,
-  p_reference text
-)
-returns void
-language plpgsql
-security definer
-set search_path = public
-as $$
-begin
-  null;
-end
-$$;
+-- (definisi akhir public.confirm_booking_payment(p_bookinguuid,p_methodtext,p_referencetext) sudah di migrasi lebih awal)
 
-create or replace function public.claim_first_platform_admin()
-returns void
-language plpgsql
-security definer
-set search_path = public
-as $$
-begin
-  null;
-end
-$$;
+-- (definisi akhir public.claim_first_platform_admin() sudah di migrasi lebih awal)
 
 revoke all on function public.claim_first_platform_admin() from public, anon, authenticated;
 
-create or replace function public.session_context()
-returns jsonb
-language plpgsql
-stable
-security definer
-set search_path = public
-as $$
-begin
-  return '{}'::jsonb;
-end
-$$;
+-- (definisi akhir public.session_context() sudah di migrasi lebih awal)
 
-create or replace function public.memberships_guard()
-returns trigger
-language plpgsql
-security definer
-set search_path = public
-as $$
-begin
-  return new;
-end
-$$;
+-- (definisi akhir public.memberships_guard() sudah di migrasi lebih awal)
 
 drop trigger if exists members_guard on public.operator_memberships;
 create trigger members_guard before insert or update or delete on public.operator_memberships
