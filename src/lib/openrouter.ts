@@ -112,6 +112,24 @@ function mockPlan(input: OpenRouterTripContext): AiTourPlan {
 }
 
 function buildPrompt(input: OpenRouterTripContext) {
+  // Hanya konteks trip yang pengguna kirim + cuplikan katalog publik.
+  // Tidak mengirim email, nama akun, atau identitas pengguna ke OpenRouter.
+  const cities = [...new Set(input.ports.map((p) => p.city))].slice(0, 12)
+  const packages = input.packages.slice(0, 4).map((item) => ({
+    title: item.title.slice(0, 80),
+    price_idr: item.price_idr,
+    duration_label: item.duration_label?.slice(0, 40) ?? null,
+  }))
+  const departures = input.departures.slice(0, 10).map((item) => ({
+    id: item.id,
+    from: item.origin_city,
+    to: item.destination_city,
+    depart_at: item.depart_at,
+    adult_price_idr: item.adult_price_idr,
+    seats_left: item.seats_left,
+  }))
+  const interests = (input.interests || "umum").slice(0, 120)
+
   return [
     "Anda adalah perencana perjalanan BikinTour untuk Indonesia timur (Makassar, Bali, pulau sekitar).",
     "Buat paket tour dalam bahasa Indonesia yang praktis, bukan marketing kosong.",
@@ -123,10 +141,10 @@ function buildPrompt(input: OpenRouterTripContext) {
     "",
     `Permintaan: ${input.days} hari, ${input.travelers} orang, ${input.origin} → ${input.destination}.`,
     `Anggaran: ${input.budgetIdr ? `Rp${input.budgetIdr}` : "fleksibel"}.`,
-    `Minat: ${input.interests || "umum"}.`,
-    `Pelabuhan: ${JSON.stringify(input.ports.slice(0, 40))}`,
-    `Paket katalog: ${JSON.stringify(input.packages.slice(0, 8))}`,
-    `Jadwal terbit: ${JSON.stringify(input.departures.slice(0, 24))}`,
+    `Minat: ${interests}.`,
+    `Kota pelabuhan: ${JSON.stringify(cities)}`,
+    `Paket katalog: ${JSON.stringify(packages)}`,
+    `Jadwal terbit: ${JSON.stringify(departures)}`,
     "",
     "Skema JSON:",
     JSON.stringify({
@@ -182,8 +200,7 @@ export async function generateAiTourPlan(input: OpenRouterTripContext): Promise<
   })
 
   if (!response.ok) {
-    const detail = await response.text().catch(() => "")
-    throw new Error(`OpenRouter gagal (${response.status}). ${detail.slice(0, 180)}`)
+    throw new Error(`Layanan AI sementara gagal (${response.status}). Coba lagi nanti.`)
   }
 
   const payload = (await response.json()) as {

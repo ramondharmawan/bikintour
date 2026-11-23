@@ -136,7 +136,7 @@ const dict = {
       aiTitle: "Susun itinerary dari jadwal boat yang ada",
       aiEyebrow: "Paket AI",
       aiIntro:
-        "Model AI lewat OpenRouter membaca pelabuhan, paket katalog, dan keberangkatan terbit, lalu mengusulkan rencana harian. Tiket boat tetap dipesan terpisah. Maksimal 5 rencana per jam per akun.",
+        "Dengan menekan Buat paket AI, asal/tujuan, anggaran, minat, dan cuplikan katalog publik dikirim ke OpenRouter (pihak ketiga) untuk menyusun rencana. Tidak ada email atau data akun yang dikirim. Tiket boat tetap dipesan terpisah. Maksimal 5 rencana per jam per akun.",
       aiLogin: "Masuk dulu untuk membuat paket AI agar kuota tidak bisa disalahgunakan.",
       days: "Hari",
       travelers: "Penumpang",
@@ -302,7 +302,7 @@ const dict = {
       aiTitle: "Build an itinerary from real boat schedules",
       aiEyebrow: "AI package",
       aiIntro:
-        "An OpenRouter model reads ports, catalog packages, and published departures, then proposes a daily plan. Boat tickets stay separate. Max 5 plans per hour per account.",
+        "By creating an AI package, your origin/destination, budget, interests, and a public catalog snippet are sent to OpenRouter (a third party) to draft the plan. Email and account identity are not sent. Boat tickets stay separate. Max 5 plans per hour per account.",
       aiLogin: "Sign in first to create AI packages so the quota cannot be abused.",
       days: "Days",
       travelers: "Travelers",
@@ -468,7 +468,7 @@ const dict = {
       aiTitle: "Соберите маршрут по реальным рейсам",
       aiEyebrow: "AI-пакет",
       aiIntro:
-        "Модель через OpenRouter читает порты, каталог пакетов и опубликованные рейсы, затем предлагает дневной план. Билеты на лодку остаются отдельными. Максимум 5 планов в час на аккаунт.",
+        "Создавая AI-пакет, вы отправляете маршрут, бюджет, интересы и фрагмент публичного каталога в OpenRouter (третья сторона). Email и данные аккаунта не передаются. Билеты на лодку остаются отдельными. Максимум 5 планов в час на аккаунт.",
       aiLogin: "Сначала войдите, чтобы создавать AI-пакеты и не злоупотреблять квотой.",
       days: "Дни",
       travelers: "Путешественники",

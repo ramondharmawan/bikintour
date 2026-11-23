@@ -18,10 +18,12 @@ import { createClient } from "@/lib/supabase/server"
 import {
   EMAIL_RE,
   clientIp,
+  enforceLoginRateLimit,
   enforceSignupRateLimit,
   go,
   hashBucket,
   message,
+  publicAuthError,
   requireOperatorAccess,
   requireSignedIn,
   safeToken,
@@ -42,11 +44,13 @@ export async function signIn(formData: FormData) {
   // Prefer POST /api/auth/login (stabil lintas deploy). Aksi ini cadangan.
   const next = safePath(String(formData.get("next") || "/akun"), "/akun")
   try {
+    const email = String(formData.get("email") || "").trim().slice(0, 160)
+    const password = String(formData.get("password") || "")
+    const ip = await clientIp()
+    const limited = await enforceLoginRateLimit(email, ip)
+    if (!limited.ok) go("/masuk", limited.error)
     const supabase = await createClient()
-    const { error } = await supabase.auth.signInWithPassword({
-      email: String(formData.get("email") || "").trim().slice(0, 160),
-      password: String(formData.get("password") || ""),
-    })
+    const { error } = await supabase.auth.signInWithPassword({ email, password })
     if (error) go("/masuk", "Email atau kata sandi tidak cocok.")
     const {
       data: { user },
@@ -91,7 +95,7 @@ export async function signUp(formData: FormData) {
     password,
     options: { data: { full_name: fullName, phone: String(formData.get("phone") || "").slice(0, 40) } },
   })
-  if (error) go("/daftar", error.message)
+  if (error) go("/daftar", publicAuthError(error.message))
   const userId = data.user?.id
   if (!userId || !(data.user?.identities?.length)) {
     go("/masuk", undefined, "Jika email baru, cek kotak masuk untuk tautan verifikasi.")

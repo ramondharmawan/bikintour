@@ -169,6 +169,33 @@ export async function enforceRateLimit(
   return { ok: true as const }
 }
 
+/** Batas percobaan masuk: per IP dan per email (hash). Fallback lokal jika RPC tidak siap. */
+export async function enforceLoginRateLimit(email: string, ip: string) {
+  const emailKey = `login:email:${hashBucket(email.trim().toLowerCase())}`
+  const ipKey = `login:ip:${hashBucket(ip || "unknown")}`
+  const emailLimit = await enforceRateLimit(null, emailKey, 10, 900, { allowLocal: true })
+  if (!emailLimit.ok) return emailLimit
+  return enforceRateLimit(null, ipKey, 30, 900, { allowLocal: true })
+}
+
+export function publicAuthError(raw: string | null | undefined) {
+  const msg = (raw || "").toLowerCase()
+  if (!msg) return "Pendaftaran gagal. Coba lagi."
+  if (msg.includes("already") || msg.includes("registered") || msg.includes("exists")) {
+    return "Tidak bisa mendaftar dengan email ini. Coba masuk atau gunakan email lain."
+  }
+  if (msg.includes("password") || msg.includes("weak")) {
+    return "Kata sandi tidak memenuhi syarat. Gunakan minimal 8 karakter."
+  }
+  if (msg.includes("email") && (msg.includes("invalid") || msg.includes("valid"))) {
+    return "Email tidak valid."
+  }
+  if (msg.includes("rate") || msg.includes("limit") || msg.includes("too many")) {
+    return "Terlalu banyak percobaan. Coba lagi nanti."
+  }
+  return "Pendaftaran gagal. Coba lagi sebentar."
+}
+
 export async function enforceSignupRateLimit(
   admin: ReturnType<typeof createAdminClient>,
   bucket: string,

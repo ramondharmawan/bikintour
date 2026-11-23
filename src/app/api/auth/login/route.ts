@@ -2,6 +2,7 @@ import { createServerClient } from "@supabase/ssr"
 import { NextResponse, type NextRequest } from "next/server"
 import { safePath } from "@/lib/session"
 import { supabaseEnv } from "@/lib/supabase/server"
+import { clientIp, enforceLoginRateLimit } from "@/server/helpers"
 
 type CookieToSet = {
   name: string
@@ -46,6 +47,12 @@ export async function POST(request: NextRequest) {
 
   if (!email || !password) {
     return redirectWithCookies(request, "/masuk", [], "Email dan kata sandi wajib diisi.")
+  }
+
+  const ip = await clientIp()
+  const limited = await enforceLoginRateLimit(email, ip)
+  if (!limited.ok) {
+    return redirectWithCookies(request, "/masuk", [], limited.error)
   }
 
   let pendingCookies: CookieToSet[] = []
