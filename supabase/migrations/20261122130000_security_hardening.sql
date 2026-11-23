@@ -123,6 +123,15 @@ begin
       if new.user_id is distinct from auth.uid() then
         raise exception 'pemilik pertama harus akun pendaftar';
       end if;
+      if not exists (
+        select 1 from public.operators o
+        where o.id = new.operator_id
+          and o.created_by = auth.uid()
+          and o.status in ('draft', 'pending_review')
+          and o.created_at > now() - interval '5 minutes'
+      ) then
+        raise exception 'tidak berwenang mengklaim kepemilikan operator';
+      end if;
     elsif not exists (
       select 1 from public.operator_memberships me
       where me.operator_id = new.operator_id
@@ -161,6 +170,7 @@ begin
 end
 $$;
 
+-- Pemilik pertama dibuat lewat register_operator (SECURITY DEFINER), bukan lewat RLS self-insert.
 drop policy if exists memberships_insert on public.operator_memberships;
 create policy memberships_insert on public.operator_memberships for insert to authenticated
 with check (
@@ -177,16 +187,6 @@ with check (
       select 1 from public.operator_memberships me
       where me.operator_id = operator_memberships.operator_id
         and me.user_id = auth.uid()
-        and me.role = 'operator_owner'
-    )
-  )
-  or (
-    -- pendaftaran mitra: pemilik pertama untuk diri sendiri
-    user_id = auth.uid()
-    and role = 'operator_owner'
-    and not exists (
-      select 1 from public.operator_memberships me
-      where me.operator_id = operator_memberships.operator_id
         and me.role = 'operator_owner'
     )
   )
