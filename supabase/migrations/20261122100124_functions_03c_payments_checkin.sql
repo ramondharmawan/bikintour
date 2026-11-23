@@ -17,16 +17,13 @@ begin
   if b.status <> 'pending_payment' or b.payment_status not in ('unpaid', 'pending') then
     raise exception 'pesanan tidak menunggu pembayaran';
   end if;
-  if p_method = 'platform_simulation' then
-    if b.customer_id is distinct from auth.uid() and not public.is_platform_admin() then
-      raise exception 'simulasi pembayaran hanya untuk pemesan';
-    end if;
-  elsif p_method = 'platform_manual' then
-    if not public.is_platform_admin() then
-      raise exception 'operator tidak dapat menetapkan pembayaran menjadi lunas';
-    end if;
-  else
+  -- Hanya admin platform yang boleh mencatat pembayaran manual.
+  -- Tidak ada metode simulasi yang bisa dipanggil pelanggan.
+  if p_method <> 'platform_manual' then
     raise exception 'metode pembayaran tidak dikenal';
+  end if;
+  if not public.is_platform_admin() then
+    raise exception 'pembayaran hanya dapat dicatat admin platform';
   end if;
   if p_reference is null or char_length(btrim(p_reference)) < 3 then
     raise exception 'referensi pembayaran wajib';

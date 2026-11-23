@@ -100,7 +100,7 @@ create table public.payments (
   reference text,
   recorded_by uuid references auth.users (id),
   created_at timestamptz not null default now(),
-  constraint payments_method check (method in ('platform_manual', 'platform_simulation')),
+  constraint payments_method check (method in ('platform_manual')),
   constraint payments_amount check (amount_idr >= 0)
 );
 

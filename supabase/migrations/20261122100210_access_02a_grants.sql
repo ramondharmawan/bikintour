@@ -37,4 +37,4 @@ grant execute on function public.review_port_request(uuid, boolean, text) to aut
 grant execute on function public.register_operator(text, text, text, text, text) to authenticated;
 grant execute on function public.create_operator_invite(uuid, text, text) to authenticated;
 grant execute on function public.accept_operator_invite(text) to authenticated;
-grant execute on function public.claim_first_platform_admin() to authenticated;
+revoke all on function public.claim_first_platform_admin() from public, anon, authenticated;

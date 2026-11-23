@@ -112,11 +112,8 @@ security definer
 set search_path = public
 as $$
 begin
-  if auth.uid() is null then raise exception 'masuk terlebih dahulu'; end if;
-  if exists (select 1 from public.platform_roles where role = 'platform_admin') then
-    raise exception 'admin platform sudah ada';
-  end if;
-  insert into public.platform_roles (user_id, role) values (auth.uid(), 'platform_admin');
+  -- Bootstrap admin hanya lewat seed/service role, bukan RPC publik.
+  raise exception 'admin platform hanya ditambahkan oleh pengelola sistem';
 end
 $$;
 
@@ -131,7 +128,7 @@ as $$
     'user_id', auth.uid(),
     'platform_role', (select role from public.platform_roles where user_id = auth.uid()),
     'full_name', (select full_name from public.profiles where id = auth.uid()),
-    'can_claim_admin', auth.uid() is not null and not exists (select 1 from public.platform_roles where role = 'platform_admin'),
+    'can_claim_admin', false,
     'memberships', coalesce((
       select jsonb_agg(jsonb_build_object(
         'operator_id', m.operator_id,
