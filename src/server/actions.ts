@@ -38,23 +38,54 @@ function hashBucket(value: string) {
 
 async function clientIp() {
   const h = await headers()
-  const forwarded = h.get("x-forwarded-for") || h.get("x-real-ip") || "unknown"
-  return forwarded.split(",")[0]?.trim() || "unknown"
+  // Proxy tepercaya menambahkan hop di kanan; entri kiri bisa dipalsukan klien.
+  const realIp = h.get("x-real-ip")?.split(",")[0]?.trim()
+  if (realIp) return realIp
+  const forwarded = h.get("x-forwarded-for")
+  if (forwarded) {
+    const parts = forwarded.split(",").map((part) => part.trim()).filter(Boolean)
+    if (parts.length > 0) return parts[parts.length - 1]!
+  }
+  return "unknown"
+}
+
+const localRateBuckets = new Map<string, { hits: number; windowStart: number }>()
+
+function claimLocalRateLimit(bucket: string, limit: number, windowSeconds: number) {
+  const now = Date.now()
+  const current = localRateBuckets.get(bucket)
+  if (!current || now - current.windowStart > windowSeconds * 1000) {
+    localRateBuckets.set(bucket, { hits: 1, windowStart: now })
+    return true
+  }
+  if (current.hits >= limit) return false
+  current.hits += 1
+  return true
 }
 
 async function enforceRateLimit(
-  supabase: Awaited<ReturnType<typeof createClient>>,
+  supabase: Awaited<ReturnType<typeof createClient>> | null,
   bucket: string,
   limit: number,
   windowSeconds = 3600,
+  opts?: { allowLocal?: boolean },
 ) {
-  const { data, error } = await supabase.rpc("claim_rate_limit", {
-    p_bucket: bucket,
-    p_limit: limit,
-    p_window_seconds: windowSeconds,
-  })
-  if (error) return { ok: false as const, error: error.message }
-  if (!data) return { ok: false as const, error: "Terlalu banyak percobaan. Coba lagi nanti." }
+  if (supabase) {
+    const { data, error } = await supabase.rpc("claim_rate_limit", {
+      p_bucket: bucket,
+      p_limit: limit,
+      p_window_seconds: windowSeconds,
+    })
+    if (!error) {
+      if (!data) return { ok: false as const, error: "Terlalu banyak percobaan. Coba lagi nanti." }
+      return { ok: true as const }
+    }
+    if (!opts?.allowLocal) return { ok: false as const, error: error.message }
+  }
+  if (!opts?.allowLocal) return { ok: false as const, error: "Batas laju tidak tersedia." }
+  if (!claimLocalRateLimit(bucket, limit, windowSeconds)) {
+    return { ok: false as const, error: "Terlalu banyak percobaan. Coba lagi nanti." }
+  }
   return { ok: true as const }
 }
 
@@ -87,9 +118,12 @@ export async function signUp(formData: FormData) {
   const fullName = String(formData.get("full_name") || "")
   if (!email || !email.includes("@")) go("/daftar", "Email tidak valid.")
   const ip = await clientIp()
-  const ipLimit = await enforceRateLimit(supabase, `signup:ip:${hashBucket(ip)}`, 5, 3600)
+  // Sebelum login, RPC rate-limit tidak diekspos ke anon; pakai batas lokal di server.
+  const ipLimit = await enforceRateLimit(null, `signup:ip:${hashBucket(ip)}`, 5, 3600, { allowLocal: true })
   if (!ipLimit.ok) go("/daftar", ipLimit.error)
-  const emailLimit = await enforceRateLimit(supabase, `signup:email:${hashBucket(email)}`, 3, 3600)
+  const emailLimit = await enforceRateLimit(null, `signup:email:${hashBucket(email)}`, 3, 3600, {
+    allowLocal: true,
+  })
   if (!emailLimit.ok) go("/daftar", emailLimit.error)
   const { data, error } = await supabase.auth.signUp({
     email,

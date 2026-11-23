@@ -6,7 +6,7 @@ import { brand } from "@/lib/brand"
 export async function SiteFooter() {
   const { dict } = await getI18n()
   return (
-    <footer className="mt-16 border-t border-border bg-sea text-primary-foreground">
+    <footer className="mt-16 border-t border-border bg-sea text-primary-foreground pb-[env(safe-area-inset-bottom)]">
       <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 md:grid-cols-3">
         <div>
           <p className="font-display text-3xl">{brand.name}</p>

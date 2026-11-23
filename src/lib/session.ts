@@ -35,8 +35,25 @@ export async function getSession() {
 }
 
 export function safePath(value: string, fallback = "/akun") {
-  if (!value.startsWith("/") || value.startsWith("//") || value.includes("\\") || value.includes("://")) return fallback
-  return value
+  let path = value.trim()
+  try {
+    path = decodeURIComponent(path)
+  } catch {
+    return fallback
+  }
+  path = path.replace(/\\/g, "")
+  if (
+    !path.startsWith("/") ||
+    path.startsWith("//") ||
+    path.includes("://") ||
+    /[\u0000-\u001f\u007f]/.test(path) ||
+    path.includes("\\")
+  ) {
+    return fallback
+  }
+  // Hanya path relatif lokal: /segmen/aman?x=1#y
+  if (!/^\/[A-Za-z0-9\-._~!$&'()*+,;=:@/%?]*$/.test(path)) return fallback
+  return path
 }
 
 export async function requireUser(next = "/akun") {

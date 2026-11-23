@@ -17,10 +17,12 @@ export const metadata: Metadata = {
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const locale = await getLocale()
   return (
-    <html lang={locale}>
-      <body className={`${sans.variable} ${display.variable} min-h-screen bg-background text-foreground antialiased`}>
+    <html lang={locale} className="h-full">
+      <body
+        className={`${sans.variable} ${display.variable} flex min-h-dvh flex-col bg-background text-foreground antialiased`}
+      >
         <SiteHeader />
-        <main>{children}</main>
+        <main className="flex-1">{children}</main>
         <SiteFooter />
       </body>
     </html>
