@@ -5,6 +5,7 @@ import {
   go,
   message,
   readPassengers,
+  requireOperatorAccess,
   requirePlatformStaff,
   requireSignedIn,
   safeBack,
@@ -40,9 +41,16 @@ export async function placeBooking(formData: FormData) {
 }
 
 export async function checkIn(formData: FormData) {
-  const { supabase } = await requireSignedIn("/operator/checkin")
   const departure = safeUuid(formData.get("departure_id"))
   if (!departure) go("/operator/checkin", "Keberangkatan tidak valid.")
+  const { supabase: probe } = await requireSignedIn("/operator/checkin")
+  const { data: dep } = await probe
+    .from("departures")
+    .select("operator_id")
+    .eq("id", departure)
+    .maybeSingle()
+  if (!dep?.operator_id) go("/operator/checkin", "Keberangkatan tidak ditemukan.")
+  const { supabase } = await requireOperatorAccess("/operator/checkin", dep.operator_id, "checkin")
   const { error } = await supabase.rpc("check_in_ticket", {
     p_code: String(formData.get("ticket_code") || "").slice(0, 64),
     p_departure: departure,

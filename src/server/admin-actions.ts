@@ -13,6 +13,7 @@ import {
   enforceRateLimit,
   go,
   message,
+  requireOperatorAccess,
   requirePlatformStaff,
   requireSignedIn,
   safeToken,
@@ -167,10 +168,10 @@ export async function reviewDocument(formData: FormData) {
 }
 
 export async function inviteMember(formData: FormData) {
-  const { supabase } = await requireSignedIn("/operator/tim")
   const email = String(formData.get("email") || "").trim().toLowerCase()
   const operatorId = safeUuid(formData.get("operator_id"))
   if (!operatorId) go("/operator/tim", "Operator tidak valid.")
+  const { supabase } = await requireOperatorAccess("/operator/tim", operatorId, "team")
   if (!email || !EMAIL_RE.test(email)) go("/operator/tim", "Email undangan tidak valid.")
   const inviteLimit = await enforceRateLimit(supabase, `invite:op:${operatorId}`, 5, 3600)
   if (!inviteLimit.ok) go("/operator/tim", inviteLimit.error)
@@ -210,9 +211,9 @@ export async function acceptInvite(formData: FormData) {
 }
 
 export async function uploadDocument(formData: FormData) {
-  const { supabase } = await requireSignedIn("/operator/profil")
   const operatorId = safeUuid(formData.get("operator_id"))
   if (!operatorId) go("/operator/profil", "Operator tidak valid.")
+  const { supabase } = await requireOperatorAccess("/operator/profil", operatorId, "profile")
   const file = formData.get("file")
   if (!(file instanceof File) || file.size === 0) go("/operator/profil", "Pilih berkas dokumen.")
   if (file.size > 10 * 1024 * 1024) go("/operator/profil", "Berkas terlalu besar (maks 10 MB).")

@@ -5,6 +5,7 @@ import { witaInputToIso } from "@/lib/format"
 import {
   go,
   message,
+  requireOperatorAccess,
   requireSignedIn,
   safeBack,
   safeUuid,
@@ -12,9 +13,9 @@ import {
 
 export async function saveBoat(formData: FormData) {
   const back = safeBack(formData.get("back"), "/operator/boat")
-  const { supabase } = await requireSignedIn(back)
   const operatorId = safeUuid(formData.get("operator_id"))
   if (!operatorId) go(back, "Operator tidak valid.")
+  const { supabase } = await requireOperatorAccess(back, operatorId, "boats")
   const payload = {
     operator_id: operatorId,
     name: String(formData.get("name") || "").slice(0, 120),
@@ -30,8 +31,12 @@ export async function saveBoat(formData: FormData) {
     is_active: formData.get("is_active") === "on",
   }
   const id = safeUuid(formData.get("id"))
+  if (id) {
+    const { data: existing } = await supabase.from("boats").select("operator_id").eq("id", id).maybeSingle()
+    if (!existing || existing.operator_id !== operatorId) go(back, "Boat tidak ditemukan untuk operator ini.")
+  }
   const query = id
-    ? supabase.from("boats").update(payload).eq("id", id)
+    ? supabase.from("boats").update(payload).eq("id", id).eq("operator_id", operatorId)
     : supabase.from("boats").insert(payload)
   const { error } = await query
   if (error) go(back, message(error))
@@ -41,11 +46,11 @@ export async function saveBoat(formData: FormData) {
 
 export async function saveRoute(formData: FormData) {
   const back = safeBack(formData.get("back"), "/operator/rute")
-  const { supabase } = await requireSignedIn(back)
   const operatorId = safeUuid(formData.get("operator_id"))
   const origin = safeUuid(formData.get("origin_port_id"))
   const destination = safeUuid(formData.get("destination_port_id"))
   if (!operatorId || !origin || !destination) go(back, "Data rute tidak valid.")
+  const { supabase } = await requireOperatorAccess(back, operatorId, "routes")
   const payload = {
     operator_id: operatorId,
     origin_port_id: origin,
@@ -61,11 +66,16 @@ export async function saveRoute(formData: FormData) {
 
 export async function saveDeparture(formData: FormData) {
   const back = safeBack(formData.get("back"), "/operator/jadwal")
-  const { supabase } = await requireSignedIn(back)
   const operatorId = safeUuid(formData.get("operator_id"))
   const boatId = safeUuid(formData.get("boat_id"))
   const routeId = safeUuid(formData.get("route_id"))
   if (!operatorId || !boatId || !routeId) go(back, "Data jadwal tidak valid.")
+  const { supabase } = await requireOperatorAccess(back, operatorId, "schedules")
+  const [{ data: boat }, { data: route }] = await Promise.all([
+    supabase.from("boats").select("id").eq("id", boatId).eq("operator_id", operatorId).maybeSingle(),
+    supabase.from("routes").select("id").eq("id", routeId).eq("operator_id", operatorId).maybeSingle(),
+  ])
+  if (!boat || !route) go(back, "Boat atau rute bukan milik operator ini.")
   const depart = new Date(witaInputToIso(String(formData.get("depart_at") || "")))
   const arrive = new Date(witaInputToIso(String(formData.get("arrive_at") || "")))
   if (Number.isNaN(depart.getTime()) || Number.isNaN(arrive.getTime())) {
@@ -91,10 +101,17 @@ export async function saveDeparture(formData: FormData) {
 
 export async function saveFare(formData: FormData) {
   const back = safeBack(formData.get("back"), "/operator/harga")
-  const { supabase } = await requireSignedIn(back)
   const operatorId = safeUuid(formData.get("operator_id"))
   const routeId = safeUuid(formData.get("route_id"))
   if (!operatorId || !routeId) go(back, "Data harga tidak valid.")
+  const { supabase } = await requireOperatorAccess(back, operatorId, "fares")
+  const { data: route } = await supabase
+    .from("routes")
+    .select("id")
+    .eq("id", routeId)
+    .eq("operator_id", operatorId)
+    .maybeSingle()
+  if (!route) go(back, "Rute bukan milik operator ini.")
   const payload = {
     operator_id: operatorId,
     route_id: routeId,
@@ -116,9 +133,9 @@ export async function saveFare(formData: FormData) {
 }
 
 export async function saveOperatorProfile(formData: FormData) {
-  const { supabase } = await requireSignedIn("/operator/profil")
   const id = safeUuid(formData.get("operator_id"))
   if (!id) go("/operator/profil", "Operator tidak valid.")
+  const { supabase } = await requireOperatorAccess("/operator/profil", id, "profile")
   const { error } = await supabase
     .from("operators")
     .update({
@@ -136,9 +153,9 @@ export async function saveOperatorProfile(formData: FormData) {
 }
 
 export async function requestPort(formData: FormData) {
-  const { supabase } = await requireSignedIn("/operator/rute")
   const operatorId = safeUuid(formData.get("operator_id"))
   if (!operatorId) go("/operator/rute", "Operator tidak valid.")
+  const { supabase } = await requireOperatorAccess("/operator/rute", operatorId, "routes")
   const { error } = await supabase.from("port_requests").insert({
     operator_id: operatorId,
     name: String(formData.get("name") || "").slice(0, 120),
@@ -151,12 +168,32 @@ export async function requestPort(formData: FormData) {
 }
 
 export async function submitChange(formData: FormData) {
-  const { supabase } = await requireSignedIn("/operator/perubahan")
   const departure = safeUuid(formData.get("departure_id"))
   if (!departure) go("/operator/perubahan", "Keberangkatan tidak valid.")
+  const { supabase: authed } = await requireSignedIn("/operator/perubahan")
+  const { data: dep } = await authed
+    .from("departures")
+    .select("operator_id")
+    .eq("id", departure)
+    .maybeSingle()
+  if (!dep?.operator_id) go("/operator/perubahan", "Keberangkatan tidak ditemukan.")
+  const { supabase } = await requireOperatorAccess(
+    "/operator/perubahan",
+    dep.operator_id,
+    "changes",
+  )
   const depart = String(formData.get("proposed_depart_at") || "")
   const arrive = String(formData.get("proposed_arrive_at") || "")
   const boat = safeUuid(formData.get("proposed_boat_id")) || null
+  if (boat) {
+    const { data: owned } = await supabase
+      .from("boats")
+      .select("id")
+      .eq("id", boat)
+      .eq("operator_id", dep.operator_id)
+      .maybeSingle()
+    if (!owned) go("/operator/perubahan", "Boat bukan milik operator ini.")
+  }
   const { error } = await supabase.rpc("submit_change_request", {
     p_departure: departure,
     p_type: String(formData.get("request_type") || "").slice(0, 40),

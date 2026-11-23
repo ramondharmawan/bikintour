@@ -7,7 +7,7 @@ Marketplace tiket boat dan paket tour antar pulau. Ada empat permukaan:
 - Dasbor operator untuk profil, armada, rute, jadwal, harga, manifes, check-in, dan settlement.
 - Dasbor admin platform untuk mengelola operator, pelabuhan, komisi, refund, dan pencairan.
 
-Data hidup di proyek Supabase cloud yang sudah terhubung. Folder `supabase/migrations` berisi kunci keamanan yang aktif; skema inti sudah diterapkan di proyek Supabase.
+Data hidup di proyek Supabase cloud yang sudah terhubung. Skema, kebijakan RLS, dan fungsi ada di `supabase/migrations`.
 
 ## Menjalankan lokal
 
@@ -21,7 +21,7 @@ Isi `SUPABASE_URL` dan `SUPABASE_ANON_KEY` di `.env.local`. Kunci ini hanya dipa
 
 Server pengembangan berjalan di port **4317**.
 
-Akun admin platform yang sudah ada adalah `bikintour@gmail.com`. Masuk dengan kata sandi yang sudah Anda miliki. Aplikasi tidak membuat atau menampilkan kata sandi bawaan.
+Akun admin platform disiapkan di database (bukan di kode publik). Masuk dengan kredensial yang Anda miliki. Aplikasi tidak membuat atau menampilkan kata sandi bawaan.
 
 ## Harga
 

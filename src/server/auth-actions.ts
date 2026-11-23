@@ -22,6 +22,7 @@ import {
   go,
   hashBucket,
   message,
+  requireOperatorAccess,
   requireSignedIn,
   safeToken,
 } from "@/server/helpers"
@@ -154,10 +155,10 @@ export async function registerOperator(formData: FormData) {
 }
 
 export async function chooseOperator(formData: FormData) {
-  await requireSignedIn("/operator")
-  const jar = await cookies()
   const operatorId = String(formData.get("operator_id") || "").trim()
   if (!/^[0-9a-f-]{36}$/i.test(operatorId)) go("/operator", "Operator tidak valid.")
+  await requireOperatorAccess("/operator", operatorId)
+  const jar = await cookies()
   jar.set("bt_operator", operatorId, { path: "/", httpOnly: true, sameSite: "lax" })
   redirect(safePath(String(formData.get("next") || "/operator"), "/operator"))
 }

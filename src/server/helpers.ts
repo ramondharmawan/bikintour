@@ -35,6 +35,34 @@ export async function requirePlatformStaff(back: string) {
   return { supabase, user, ctx: session }
 }
 
+/** Wajib anggota operator (atau staf platform). ID operator dari form tidak dipercaya mentah. */
+export async function requireOperatorAccess(
+  back: string,
+  operatorId: string,
+  permission?: string,
+) {
+  const { supabase, user } = await requireSignedIn(back)
+  const safeBackPath = safePath(back, "/operator")
+  if (!UUID_RE.test(operatorId)) go(safeBackPath, "Operator tidak valid.")
+  const { data: ctx, error } = await supabase.rpc("session_context")
+  const session = ctx as SessionContext | null
+  if (error || !session) go(safeBackPath, "Sesi tidak valid.")
+  if (session.platform_role) {
+    return { supabase, user, ctx: session, asPlatform: true as const, membership: null }
+  }
+  const membership =
+    (session.memberships ?? []).find((item) => item.operator_id === operatorId) ?? null
+  if (!membership) go(safeBackPath, "Tidak berwenang untuk operator ini.")
+  if (
+    permission &&
+    membership.role !== "operator_owner" &&
+    !membership.permissions?.[permission]
+  ) {
+    go(safeBackPath, "Izin tidak mencukupi untuk aksi ini.")
+  }
+  return { supabase, user, ctx: session, asPlatform: false as const, membership }
+}
+
 /** Redirect lokal aman — path dari form selalu melewati safePath. */
 export function go(path: string, error?: string, ok?: string): never {
   const raw = (path || "/").trim() || "/"
