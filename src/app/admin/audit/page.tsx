@@ -4,7 +4,7 @@ import { requirePlatform } from "@/lib/session"
 export const dynamic = "force-dynamic"
 
 export default async function AuditPage() {
-  const { supabase } = await requirePlatform()
+  const { supabase } = await requirePlatform(true)
   const { data } = await supabase.from("audit_logs").select("id, created_at, actor_role, action, entity_type, operator_id").order("created_at", { ascending: false }).limit(80)
   return (
     <div className="space-y-2">

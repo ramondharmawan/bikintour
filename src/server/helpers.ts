@@ -25,14 +25,22 @@ export async function requireSignedIn(back: string) {
   return { supabase, user }
 }
 
-export async function requirePlatformStaff(back: string) {
+export async function requirePlatformStaff(back: string, adminOnly = false) {
   const { supabase, user } = await requireSignedIn(back)
   const { data: ctx, error } = await supabase.rpc("session_context")
   const session = ctx as SessionContext | null
   if (error || !session?.platform_role) {
     go(safePath(back, "/"), "Hanya staf platform yang boleh melakukan aksi ini.")
   }
+  if (adminOnly && session.platform_role !== "platform_admin") {
+    go(safePath(back, "/"), "Hanya admin platform yang boleh melakukan aksi ini.")
+  }
   return { supabase, user, ctx: session }
+}
+
+/** Aksi berisiko tinggi: settlement, refund, tinjauan dokumen/perubahan. */
+export async function requirePlatformAdmin(back: string) {
+  return requirePlatformStaff(back, true)
 }
 
 /** Wajib anggota operator (atau staf platform). ID operator dari form tidak dipercaya mentah. */

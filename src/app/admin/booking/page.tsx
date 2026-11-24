@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic"
 
 export default async function AdminBookings({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const query = await searchParams
-  const { supabase } = await requirePlatform()
+  const { supabase } = await requirePlatform(true)
   const { data: trips } = await supabase.from("departures").select("id, depart_at, operators(brand_name)").eq("status", "published").order("depart_at").limit(30)
   const { data: items } = await supabase.from("booking_items").select("id, passenger_name, ticket_code, ticket_status, operator_brand, base_price_idr, refund_required").order("created_at", { ascending: false }).limit(30)
   const departures = (trips ?? []).map((trip) => {

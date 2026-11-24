@@ -4,8 +4,17 @@ import { adminLinks } from "@/components/nav"
 import { requirePlatform } from "@/lib/session"
 import { chooseOperator } from "@/server/auth-actions"
 
+const ADMIN_ONLY_HREFS = new Set([
+  "/admin/booking",
+  "/admin/settlement",
+  "/admin/perubahan",
+  "/admin/audit",
+])
+
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const { supabase, ctx } = await requirePlatform()
+  const isAdmin = ctx?.platform_role === "platform_admin"
+  const links = isAdmin ? adminLinks : adminLinks.filter((link) => !ADMIN_ONLY_HREFS.has(link.href))
   let operators: Array<{ id: string; brand_name: string }> = []
   try {
     const { data } = await supabase.from("operators").select("id, brand_name").order("brand_name")
@@ -14,7 +23,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     operators = []
   }
   return (
-    <DashboardShell title="Admin" hint={`Masuk sebagai ${ctx?.platform_role}. Bukan menyamar menjadi operator.`} links={adminLinks}>
+    <DashboardShell title="Admin" hint={`Masuk sebagai ${ctx?.platform_role}. Bukan menyamar menjadi operator.`} links={links}>
       {operators.length > 0 ? (
         <form action={chooseOperator} className="flex flex-wrap items-center gap-2 rounded-2xl border bg-card p-3 text-sm">
           <input type="hidden" name="next" value="/operator" />

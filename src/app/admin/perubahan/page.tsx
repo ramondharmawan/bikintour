@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic"
 
 export default async function AdminChanges({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const query = await searchParams
-  const { supabase } = await requirePlatform()
+  const { supabase } = await requirePlatform(true)
   const { data } = await supabase.from("departure_change_requests").select("id, request_type, status, reason, impact_summary, operator_id").order("created_at", { ascending: false }).limit(30)
   return (
     <div className="space-y-3">

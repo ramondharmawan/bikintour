@@ -14,6 +14,7 @@ import {
   go,
   message,
   requireOperatorAccess,
+  requirePlatformAdmin,
   requirePlatformStaff,
   requireSignedIn,
   safeToken,
@@ -21,7 +22,7 @@ import {
 } from "@/server/helpers"
 
 export async function createOperator(formData: FormData) {
-  const { supabase } = await requirePlatformStaff("/admin/operator")
+  const { supabase } = await requirePlatformAdmin("/admin/operator")
   const brandName = String(formData.get("brand_name") || "").slice(0, 120)
   const slug =
     brandName
@@ -43,7 +44,7 @@ export async function createOperator(formData: FormData) {
 }
 
 export async function setOperatorStatus(formData: FormData) {
-  const { supabase } = await requirePlatformStaff("/admin/operator")
+  const { supabase } = await requirePlatformAdmin("/admin/operator")
   const id = safeUuid(formData.get("operator_id"))
   if (!id) go("/admin/operator", "Operator tidak valid.")
   const { error } = await supabase
@@ -97,7 +98,7 @@ export async function saveCommission(formData: FormData) {
 }
 
 export async function reviewChange(formData: FormData) {
-  const { supabase } = await requirePlatformStaff("/admin/perubahan")
+  const { supabase } = await requirePlatformAdmin("/admin/perubahan")
   const id = safeUuid(formData.get("id"))
   if (!id) go("/admin/perubahan", "Pengajuan tidak valid.")
   const { error } = await supabase.rpc("review_change_request", {
@@ -110,7 +111,7 @@ export async function reviewChange(formData: FormData) {
 }
 
 export async function buildSettlement(formData: FormData) {
-  const { supabase } = await requirePlatformStaff("/admin/settlement")
+  const { supabase } = await requirePlatformAdmin("/admin/settlement")
   const operator = safeUuid(formData.get("operator_id"))
   if (!operator) go("/admin/settlement", "Operator tidak valid.")
   const { error } = await supabase.rpc("build_settlement", {
@@ -123,7 +124,7 @@ export async function buildSettlement(formData: FormData) {
 }
 
 export async function markSettlementPaid(formData: FormData) {
-  const { supabase } = await requirePlatformStaff("/admin/settlement")
+  const { supabase } = await requirePlatformAdmin("/admin/settlement")
   const id = safeUuid(formData.get("id"))
   if (!id) go("/admin/settlement", "Settlement tidak valid.")
   const { error } = await supabase.rpc("mark_settlement_paid", {
@@ -155,7 +156,7 @@ export async function savePackage(formData: FormData) {
 }
 
 export async function reviewDocument(formData: FormData) {
-  const { supabase } = await requirePlatformStaff("/admin/operator")
+  const { supabase } = await requirePlatformAdmin("/admin/operator")
   const id = safeUuid(formData.get("id"))
   if (!id) go("/admin/operator", "Dokumen tidak valid.")
   const { error } = await supabase.rpc("review_document", {

@@ -9,7 +9,7 @@ import {
   message,
   readPassengers,
   requireOperatorAccess,
-  requirePlatformStaff,
+  requirePlatformAdmin,
   requireSignedIn,
   safeBack,
   safeUuid,
@@ -70,7 +70,7 @@ export async function checkIn(formData: FormData) {
 
 export async function refundItem(formData: FormData) {
   const back = safeBack(formData.get("back"), "/admin/booking")
-  const { supabase } = await requirePlatformStaff("/admin/booking")
+  const { supabase } = await requirePlatformAdmin("/admin/booking")
   const item = safeUuid(formData.get("item_id"))
   if (!item) go("/admin/booking", "Item tidak valid.")
   const { error } = await supabase.rpc("refund_booking_item", {
@@ -82,7 +82,7 @@ export async function refundItem(formData: FormData) {
 }
 
 export async function adminBooking(formData: FormData) {
-  const { supabase } = await requirePlatformStaff("/admin/booking")
+  const { supabase } = await requirePlatformAdmin("/admin/booking")
   let passengers
   try {
     passengers = readPassengers(formData)

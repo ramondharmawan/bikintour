@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic"
 
 export default async function AdminSettlement({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const query = await searchParams
-  const { supabase } = await requirePlatform()
+  const { supabase } = await requirePlatform(true)
   const [{ data: operators }, { data: rows }] = await Promise.all([
     supabase.from("operators").select("id, brand_name").order("brand_name"),
     supabase.from("settlements").select("id, operator_id, period_start, period_end, sales_idr, commission_idr, service_fee_idr, adjustment_idr, payable_idr, status, transfer_reference").order("created_at", { ascending: false }),
