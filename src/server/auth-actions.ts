@@ -13,6 +13,7 @@ import {
   sendResendEmail,
   verificationEmailHtml,
 } from "@/lib/email"
+import { assertCsrfForm } from "@/lib/csrf"
 import { safePath } from "@/lib/session"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { createClient } from "@/lib/supabase/server"
@@ -42,7 +43,10 @@ export async function setLocale(locale: Locale) {
 }
 
 export async function signIn(formData: FormData) {
-  // Prefer POST /api/auth/login (stabil lintas deploy). Aksi ini cadangan.
+  // Prefer POST /api/auth/login (stabil lintas deploy). Aksi ini cadangan — wajib CSRF + same-origin.
+  if (!(await assertCsrfForm(formData))) {
+    go("/masuk", "Sesi formulir kedaluwarsa. Muat ulang lalu masuk lagi.")
+  }
   const next = safePath(String(formData.get("next") || "/akun"), "/akun")
   try {
     const email = String(formData.get("email") || "").trim().slice(0, 160)

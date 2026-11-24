@@ -104,11 +104,11 @@ export function safeBack(value: unknown, fallback: string): string {
 
 export async function clientIp() {
   const h = await headers()
-  // Hanya hop terakhir X-Forwarded-For (ditambah proxy). Jangan percaya x-real-ip klien.
+  // Host menaruh IP klien asli di hop kiri (pertama). Hop kanan bisa diisi klien palsu.
   const forwarded = h.get("x-forwarded-for")
   if (forwarded) {
     const parts = forwarded.split(",").map((part) => part.trim()).filter(Boolean)
-    if (parts.length > 0) return parts[parts.length - 1]!
+    if (parts.length > 0) return parts[0]!
   }
   return "unknown"
 }
