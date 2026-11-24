@@ -85,3 +85,13 @@ export function inviteEmailHtml(brandName: string, link: string) {
     <p>Masuk atau daftar dulu dengan email yang sama, lalu buka tautan ini.</p>
   `
 }
+
+export function passwordResetEmailHtml(link: string) {
+  const safeLink = escapeHtml(safeAppLink(link))
+  return `
+    <p>Halo,</p>
+    <p>Kami menerima permintaan atur ulang kata sandi ${escapeHtml(brand.name)}.</p>
+    <p><a href="${safeLink}">Atur ulang kata sandi</a></p>
+    <p>Tautan berlaku terbatas. Jika Anda tidak meminta ini, abaikan email ini.</p>
+  `
+}

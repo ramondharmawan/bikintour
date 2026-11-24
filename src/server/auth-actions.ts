@@ -9,6 +9,7 @@ import {
   appBaseUrl,
   hashEmailToken,
   newEmailToken,
+  passwordResetEmailHtml,
   sendResendEmail,
   verificationEmailHtml,
 } from "@/lib/email"
@@ -148,6 +149,66 @@ export async function confirmEmail(token: string) {
   })
   if (error) go("/masuk", error.message)
   go("/masuk", undefined, "Email terverifikasi. Silakan masuk.")
+}
+
+/** Minta tautan atur ulang sandi. Respons selalu generik agar tidak bocorkan keberadaan email. */
+export async function requestPasswordReset(formData: FormData) {
+  const email = String(formData.get("email") || "")
+    .trim()
+    .toLowerCase()
+  if (!email || !EMAIL_RE.test(email) || email.length > 160) {
+    go("/lupa-sandi", "Email tidak valid.")
+  }
+  const ip = await clientIp()
+  const ipLimit = await enforceLoginRateLimit(email, ip)
+  if (!ipLimit.ok) go("/lupa-sandi", ipLimit.error)
+
+  const genericOk =
+    "Jika email terdaftar, tautan atur ulang sudah dikirim. Cek kotak masuk dan folder spam."
+
+  try {
+    const admin = createAdminClient()
+    const redirectTo = `${appBaseUrl()}/auth/callback?next=${encodeURIComponent("/atur-ulang-sandi")}`
+    const { data, error } = await admin.auth.admin.generateLink({
+      type: "recovery",
+      email,
+      options: { redirectTo },
+    })
+    const actionLink = data?.properties?.action_link
+    if (error || !actionLink) {
+      go("/lupa-sandi", undefined, genericOk)
+    }
+
+    const sent = await sendResendEmail({
+      to: email,
+      subject: `Atur ulang kata sandi ${brand.name}`,
+      html: passwordResetEmailHtml(actionLink),
+    })
+    if (!sent.ok) go("/lupa-sandi", "Pengiriman email gagal. Coba lagi nanti.")
+  } catch {
+    go("/lupa-sandi", "Layanan atur ulang sementara tidak tersedia. Coba lagi nanti.")
+  }
+  go("/lupa-sandi", undefined, genericOk)
+}
+
+export async function updatePassword(formData: FormData) {
+  const password = String(formData.get("password") || "")
+  const confirm = String(formData.get("confirm") || "")
+  if (password.length < 8 || password.length > 128) {
+    go("/atur-ulang-sandi", "Kata sandi minimal 8 karakter.")
+  }
+  if (password !== confirm) go("/atur-ulang-sandi", "Ulangan kata sandi tidak cocok.")
+
+  const supabase = await createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+  if (!user) go("/lupa-sandi", "Sesi atur ulang tidak valid atau kedaluwarsa. Minta tautan baru.")
+
+  const { error } = await supabase.auth.updateUser({ password })
+  if (error) go("/atur-ulang-sandi", "Gagal menyimpan kata sandi. Coba lagi.")
+  revalidatePath("/", "layout")
+  go("/masuk", undefined, "Kata sandi diperbarui. Silakan masuk.")
 }
 
 export async function signOut() {

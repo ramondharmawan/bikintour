@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr"
 import { NextResponse, type NextRequest } from "next/server"
+import { csrfCookie, csrfMatches, sameOriginPost } from "@/lib/csrf"
 import { safePath } from "@/lib/session"
 import { supabaseEnv } from "@/lib/supabase/server"
 import { clientIp, enforceLoginRateLimit } from "@/server/helpers"
@@ -27,6 +28,10 @@ function redirectWithCookies(
 }
 
 export async function POST(request: NextRequest) {
+  if (!sameOriginPost(request)) {
+    return redirectWithCookies(request, "/masuk", [], "Permintaan masuk ditolak (asal tidak valid).")
+  }
+
   const env = supabaseEnv()
   if (!env) {
     return redirectWithCookies(request, "/masuk", [], "Koneksi Supabase belum tersedia. Coba lagi nanti.")
@@ -37,6 +42,12 @@ export async function POST(request: NextRequest) {
     formData = await request.formData()
   } catch {
     return redirectWithCookies(request, "/masuk", [], "Formulir masuk tidak valid.")
+  }
+
+  const csrfForm = String(formData.get("csrf") || "")
+  const csrfFromCookie = request.cookies.get(csrfCookie)?.value
+  if (!csrfMatches(csrfFromCookie, csrfForm)) {
+    return redirectWithCookies(request, "/masuk", [], "Sesi formulir kedaluwarsa. Muat ulang lalu masuk lagi.")
   }
 
   const next = safePath(String(formData.get("next") || "/akun"), "/akun")

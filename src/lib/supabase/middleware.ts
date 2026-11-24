@@ -1,10 +1,10 @@
 import { createServerClient } from "@supabase/ssr"
 import { NextResponse, type NextRequest } from "next/server"
+import { csrfCookie, newCsrfToken } from "@/lib/csrf"
 
 function buildCsp(nonce: string) {
   return [
     "default-src 'self'",
-    // Tanpa unsafe-inline / unsafe-eval: skrip lewat nonce + strict-dynamic (Next.js).
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'`,
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob: https:",
@@ -16,6 +16,21 @@ function buildCsp(nonce: string) {
   ].join("; ")
 }
 
+function ensureCsrf(request: NextRequest, response: NextResponse) {
+  const existing = request.cookies.get(csrfCookie)?.value
+  if (existing && existing.length >= 16) return existing
+  const token = newCsrfToken()
+  request.cookies.set(csrfCookie, token)
+  response.cookies.set(csrfCookie, token, {
+    path: "/",
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    maxAge: 60 * 60 * 8,
+  })
+  return token
+}
+
 export async function updateSession(request: NextRequest) {
   const nonce = Buffer.from(crypto.randomUUID()).toString("base64")
   const requestHeaders = new Headers(request.headers)
@@ -25,6 +40,7 @@ export async function updateSession(request: NextRequest) {
     request: { headers: requestHeaders },
   })
   response.headers.set("Content-Security-Policy", buildCsp(nonce))
+  ensureCsrf(request, response)
 
   const url = process.env.SUPABASE_URL
   const key = process.env.SUPABASE_ANON_KEY
@@ -44,6 +60,7 @@ export async function updateSession(request: NextRequest) {
           response.cookies.set(name, value, options)
         })
         response.headers.set("Content-Security-Policy", buildCsp(nonce))
+        ensureCsrf(request, response)
       },
     },
   })

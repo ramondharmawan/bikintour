@@ -128,7 +128,18 @@ function buildPrompt(input: OpenRouterTripContext) {
     adult_price_idr: item.adult_price_idr,
     seats_left: item.seats_left,
   }))
-  const interests = (input.interests || "umum").slice(0, 120)
+  // Minat teks bebas tidak dikirim ke OpenRouter — hanya kategori kasar.
+  const interestHint = input.interests.trim() ? "ada minat khusus (detail disimpan lokal, tidak dikirim)" : "umum"
+  // Anggaran dibulatkan ke pita agar tidak mengirim angka tepat pengunjung.
+  const budgetBand = !input.budgetIdr
+    ? "fleksibel"
+    : input.budgetIdr < 1_000_000
+      ? "di bawah 1jt"
+      : input.budgetIdr < 3_000_000
+        ? "1–3jt"
+        : input.budgetIdr < 7_000_000
+          ? "3–7jt"
+          : "di atas 7jt"
 
   return [
     "Anda adalah perencana perjalanan BikinTour untuk Indonesia timur (Makassar, Bali, pulau sekitar).",
@@ -140,8 +151,8 @@ function buildPrompt(input: OpenRouterTripContext) {
     "Balas HANYA JSON valid sesuai skema, tanpa markdown.",
     "",
     `Permintaan: ${input.days} hari, ${input.travelers} orang, ${input.origin} → ${input.destination}.`,
-    `Anggaran: ${input.budgetIdr ? `Rp${input.budgetIdr}` : "fleksibel"}.`,
-    `Minat: ${interests}.`,
+    `Anggaran (pita): ${budgetBand}.`,
+    `Minat: ${interestHint}.`,
     `Kota pelabuhan: ${JSON.stringify(cities)}`,
     `Paket katalog: ${JSON.stringify(packages)}`,
     `Jadwal terbit: ${JSON.stringify(departures)}`,
