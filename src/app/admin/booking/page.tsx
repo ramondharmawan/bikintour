@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input"
 import { label, rupiah, whenWita } from "@/lib/format"
 import { requirePlatform } from "@/lib/session"
 import { refundItem } from "@/server/booking-actions"
+import { CsrfField } from "@/components/csrf-field"
 
 export const dynamic = "force-dynamic"
 
@@ -24,6 +25,7 @@ export default async function AdminBookings({ searchParams }: { searchParams: Pr
       {departures.length === 0 ? <p>Tidak ada keberangkatan terbit.</p> : <ManualBookingForm departures={departures} />}
       {(items ?? []).map((item) => (
         <form key={item.id} action={refundItem} className="flex flex-wrap items-center gap-2 rounded-xl border bg-card p-3 text-sm">
+        <CsrfField />
           <input type="hidden" name="item_id" value={item.id} />
           <input type="hidden" name="back" value="/admin/booking" />
           <p>{item.operator_brand} · {item.passenger_name} · {item.ticket_code} · {label(item.ticket_status)} · {rupiah(item.base_price_idr)}{item.refund_required ? " · perlu refund" : ""}</p>

@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto"
 import { headers } from "next/headers"
 import { redirect } from "next/navigation"
+import { assertCsrfForm } from "@/lib/csrf"
 import { safePath, type SessionContext } from "@/lib/session"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { createClient } from "@/lib/supabase/server"
@@ -23,6 +24,13 @@ export async function requireSignedIn(back: string) {
     go(`/masuk?next=${encodeURIComponent(next)}`, "Verifikasi email dulu sebelum melanjutkan. Cek kotak masuk Anda.")
   }
   return { supabase, user }
+}
+
+/** Double-submit CSRF + same-origin untuk semua Server Action ber-FormData. */
+export async function requireCsrf(formData: FormData, back: string) {
+  if (!(await assertCsrfForm(formData))) {
+    go(safePath(back, "/"), "Sesi formulir kedaluwarsa. Muat ulang halaman lalu coba lagi.")
+  }
 }
 
 export async function requirePlatformStaff(back: string, adminOnly = false) {

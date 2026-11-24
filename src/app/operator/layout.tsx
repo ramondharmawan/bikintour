@@ -3,6 +3,7 @@ import { operatorLinks } from "@/components/nav"
 import { label } from "@/lib/format"
 import { requireOperator } from "@/lib/session"
 import { chooseOperator } from "@/server/auth-actions"
+import { CsrfField } from "@/components/csrf-field"
 
 export default async function OperatorLayout({ children }: { children: React.ReactNode }) {
   const { ctx, operatorId, membership, asPlatform } = await requireOperator()
@@ -15,6 +16,7 @@ export default async function OperatorLayout({ children }: { children: React.Rea
     >
       {memberships.length > 1 || asPlatform ? (
         <form action={chooseOperator} className="flex flex-wrap items-center gap-2 rounded-2xl border bg-card p-3 text-sm">
+        <CsrfField />
           <input type="hidden" name="next" value="/operator" />
           <label htmlFor="operator_id">Operator aktif</label>
           <select id="operator_id" name="operator_id" defaultValue={operatorId} className="h-9 rounded-md border bg-background px-2">

@@ -5,6 +5,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { label, whenWita } from "@/lib/format"
 import { requireOperator } from "@/lib/session"
 import { submitChange } from "@/server/fleet-actions"
+import { CsrfField } from "@/components/csrf-field"
 
 export const dynamic = "force-dynamic"
 
@@ -22,6 +23,7 @@ export default async function ChangesPage({ searchParams }: { searchParams: Prom
       <p className="text-sm text-muted-foreground">Jadwal yang sudah dipesan tidak diubah diam-diam. Ajukan di sini agar admin melihat dampaknya dan pelanggan mendapat notifikasi.</p>
       <Flash error={query.error} ok={query.ok} />
       <form action={submitChange} className="grid gap-3 rounded-2xl border bg-card p-4">
+        <CsrfField />
         <select name="departure_id" required className="h-10 rounded-md border bg-background px-2">
           {(trips ?? []).map((trip) => <option key={trip.id} value={trip.id}>{whenWita(trip.depart_at)}</option>)}
         </select>

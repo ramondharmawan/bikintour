@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { requireOperator } from "@/lib/session"
 import { requestPort } from "@/server/fleet-actions"
+import { CsrfField } from "@/components/csrf-field"
 
 export const dynamic = "force-dynamic"
 
@@ -24,6 +25,7 @@ export default async function RoutesPage({ searchParams }: { searchParams: Promi
         <p key={route.id} className="rounded-xl border bg-card p-3 text-sm">{route.name} · {route.is_active ? "aktif" : "nonaktif"}</p>
       ))}
       <form action={requestPort} className="grid gap-2 rounded-2xl border bg-card p-4 md:grid-cols-2">
+        <CsrfField />
         <input type="hidden" name="operator_id" value={operatorId} />
         <Input name="name" placeholder="Nama pelabuhan baru" required />
         <Input name="city" placeholder="Kota" required />

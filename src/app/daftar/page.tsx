@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { getI18n } from "@/i18n/get-locale"
 import { signUp } from "@/server/auth-actions"
+import { CsrfField } from "@/components/csrf-field"
 
 export default async function SignUpPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const query = await searchParams
@@ -15,6 +16,7 @@ export default async function SignUpPage({ searchParams }: { searchParams: Promi
       <Flash error={query.error} ok={query.ok} />
       <p className="text-sm text-muted-foreground">{dict.auth.signUpHint}</p>
       <form action={signUp} className="space-y-3 rounded-2xl border bg-card p-4">
+        <CsrfField />
         <Label htmlFor="full_name">{dict.auth.fullName}</Label>
         <Input id="full_name" name="full_name" required />
         <Label htmlFor="phone">{dict.auth.phone}</Label>

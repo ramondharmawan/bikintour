@@ -4,6 +4,7 @@ import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { requirePlatform } from "@/lib/session"
 import { savePackage } from "@/server/admin-actions"
+import { CsrfField } from "@/components/csrf-field"
 
 export const dynamic = "force-dynamic"
 
@@ -19,6 +20,7 @@ export default async function AdminPackages({ searchParams }: { searchParams: Pr
       <h1 className="font-display text-3xl">Paket dan konten</h1>
       <Flash error={query.error} ok={query.ok} />
       <form action={savePackage} className="grid gap-2 rounded-2xl border bg-card p-4">
+        <CsrfField />
         <select name="operator_id" className="h-10 rounded-md border bg-background px-2">
           <option value="">Paket platform, tanpa operator</option>
           {(operators ?? []).map((operator) => <option key={operator.id} value={operator.id}>{operator.brand_name}</option>)}

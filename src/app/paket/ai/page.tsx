@@ -7,6 +7,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { getI18n } from "@/i18n/get-locale"
 import { getSession } from "@/lib/session"
 import { createAiTour } from "@/server/ai-actions"
+import { CsrfField } from "@/components/csrf-field"
 
 export const dynamic = "force-dynamic"
 
@@ -59,6 +60,7 @@ export default async function AiTourPage({
         </div>
       ) : (
         <form action={createAiTour} className="grid gap-3 rounded-2xl border bg-card p-4">
+        <CsrfField />
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
               <Label htmlFor="origin">{dict.schedule.from}</Label>

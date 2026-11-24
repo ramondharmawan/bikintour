@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { requirePlatform } from "@/lib/session"
 import { saveCommission } from "@/server/admin-actions"
+import { CsrfField } from "@/components/csrf-field"
 
 export const dynamic = "force-dynamic"
 
@@ -19,6 +20,7 @@ export default async function CommissionPage({ searchParams }: { searchParams: P
       <p className="text-sm text-muted-foreground">Basis poin 1000 berarti 10%. Komisi memotong harga dasar. Biaya layanan ditambahkan ke pelanggan. Pesanan lama menyimpan snapshot.</p>
       <Flash error={query.error} ok={query.ok} />
       <form action={saveCommission} className="grid gap-2 rounded-2xl border bg-card p-4 md:grid-cols-2">
+        <CsrfField />
         <select name="operator_id" className="h-10 rounded-md border bg-background px-2">
           <option value="">Bawaan semua operator</option>
           {(operators ?? []).map((operator) => <option key={operator.id} value={operator.id}>{operator.brand_name}</option>)}

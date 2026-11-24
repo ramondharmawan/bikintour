@@ -1,3 +1,4 @@
+import { CsrfField } from "@/components/csrf-field"
 import { PassengerFields } from "@/components/passenger-fields"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -17,9 +18,10 @@ export function OperatorField({ operators, defaultId }: { operators?: { id: stri
   )
 }
 
-export function BoatForm({ operatorId, back, operators }: { operatorId?: string; back: string; operators?: { id: string; brand_name: string }[] }) {
+export async function BoatForm({ operatorId, back, operators }: { operatorId?: string; back: string; operators?: { id: string; brand_name: string }[] }) {
   return (
     <form action={saveBoat} className="grid gap-3 rounded-2xl border bg-card p-4 md:grid-cols-2">
+      <CsrfField />
       <input type="hidden" name="back" value={back} />
       <OperatorField operators={operators} defaultId={operatorId} />
       <label className="text-sm">Nama<Input name="name" required /></label>
@@ -34,7 +36,7 @@ export function BoatForm({ operatorId, back, operators }: { operatorId?: string;
   )
 }
 
-export function RouteForm({
+export async function RouteForm({
   operatorId,
   back,
   ports,
@@ -47,6 +49,7 @@ export function RouteForm({
 }) {
   return (
     <form action={saveRoute} className="grid gap-3 rounded-2xl border bg-card p-4 md:grid-cols-2">
+      <CsrfField />
       <input type="hidden" name="back" value={back} />
       <OperatorField operators={operators} defaultId={operatorId} />
       <label className="text-sm">Nama rute<Input name="name" required /></label>
@@ -59,7 +62,7 @@ export function RouteForm({
   )
 }
 
-export function DepartureForm({
+export async function DepartureForm({
   operatorId,
   back,
   boats,
@@ -74,6 +77,7 @@ export function DepartureForm({
 }) {
   return (
     <form action={saveDeparture} className="grid gap-3 rounded-2xl border bg-card p-4 md:grid-cols-2">
+      <CsrfField />
       <input type="hidden" name="back" value={back} />
       <OperatorField operators={operators} defaultId={operatorId} />
       <label className="text-sm">Boat<select name="boat_id" required className="mt-1 h-10 w-full rounded-md border bg-background px-2">{boats.map((boat) => <option key={boat.id} value={boat.id}>{boat.name} · {boat.passenger_capacity}</option>)}</select></label>
@@ -90,7 +94,7 @@ export function DepartureForm({
   )
 }
 
-export function FareForm({
+export async function FareForm({
   operatorId,
   back,
   routes,
@@ -103,6 +107,7 @@ export function FareForm({
 }) {
   return (
     <form action={saveFare} className="grid gap-3 rounded-2xl border bg-card p-4 md:grid-cols-2">
+      <CsrfField />
       <input type="hidden" name="back" value={back} />
       <OperatorField operators={operators} defaultId={operatorId} />
       <label className="text-sm">Rute<select name="route_id" required className="mt-1 h-10 w-full rounded-md border bg-background px-2">{routes.map((route) => <option key={route.id} value={route.id}>{route.name}</option>)}</select></label>
@@ -121,9 +126,10 @@ export function FareForm({
   )
 }
 
-export function ManualBookingForm({ departures }: { departures: { id: string; label: string }[] }) {
+export async function ManualBookingForm({ departures }: { departures: { id: string; label: string }[] }) {
   return (
     <form action={adminBooking} className="space-y-3 rounded-2xl border bg-card p-4">
+      <CsrfField />
       <Label>Keberangkatan</Label>
       <select name="departure_id" required className="h-10 w-full rounded-md border bg-background px-2">
         {departures.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}

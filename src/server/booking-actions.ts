@@ -8,6 +8,7 @@ import {
   hashBucket,
   message,
   readPassengers,
+  requireCsrf,
   requireOperatorAccess,
   requirePlatformAdmin,
   requireSignedIn,
@@ -18,6 +19,7 @@ import {
 export async function placeBooking(formData: FormData) {
   const departureId = safeUuid(formData.get("departure_id"))
   if (!departureId) go("/jadwal", "Keberangkatan tidak valid.")
+  await requireCsrf(formData, `/jadwal/${departureId}`)
   const { supabase, user } = await requireSignedIn(`/jadwal/${departureId}`)
   const ip = await clientIp()
   const userLimit = await enforceRateLimit(supabase, `booking:user:${user.id}`, 10, 3600)
@@ -49,6 +51,7 @@ export async function placeBooking(formData: FormData) {
 }
 
 export async function checkIn(formData: FormData) {
+  await requireCsrf(formData, "/operator/checkin")
   const departure = safeUuid(formData.get("departure_id"))
   if (!departure) go("/operator/checkin", "Keberangkatan tidak valid.")
   const { supabase: probe } = await requireSignedIn("/operator/checkin")
@@ -70,6 +73,7 @@ export async function checkIn(formData: FormData) {
 
 export async function refundItem(formData: FormData) {
   const back = safeBack(formData.get("back"), "/admin/booking")
+  await requireCsrf(formData, back)
   const { supabase } = await requirePlatformAdmin("/admin/booking")
   const item = safeUuid(formData.get("item_id"))
   if (!item) go("/admin/booking", "Item tidak valid.")
@@ -82,6 +86,7 @@ export async function refundItem(formData: FormData) {
 }
 
 export async function adminBooking(formData: FormData) {
+  await requireCsrf(formData, "/admin/booking")
   const { supabase } = await requirePlatformAdmin("/admin/booking")
   let passengers
   try {

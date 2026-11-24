@@ -7,6 +7,7 @@ import { Label } from "@/components/ui/label"
 import { getI18n } from "@/i18n/get-locale"
 import { createClient } from "@/lib/supabase/server"
 import { updatePassword } from "@/server/auth-actions"
+import { CsrfField } from "@/components/csrf-field"
 
 export const dynamic = "force-dynamic"
 
@@ -31,6 +32,7 @@ export default async function ResetPasswordPage({
       <p className="text-sm text-muted-foreground">{dict.auth.resetHint}</p>
       <Flash error={query.error} ok={query.ok} />
       <form action={updatePassword} className="space-y-3 rounded-2xl border bg-card p-4">
+        <CsrfField />
         <Label htmlFor="password">{dict.auth.newPassword}</Label>
         <Input
           id="password"

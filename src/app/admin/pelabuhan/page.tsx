@@ -4,6 +4,7 @@ import { Input } from "@/components/ui/input"
 import { label } from "@/lib/format"
 import { requirePlatform } from "@/lib/session"
 import { reviewPort, savePort } from "@/server/admin-actions"
+import { CsrfField } from "@/components/csrf-field"
 
 export const dynamic = "force-dynamic"
 
@@ -19,6 +20,7 @@ export default async function PortsPage({ searchParams }: { searchParams: Promis
       <h1 className="font-display text-3xl">Master pelabuhan</h1>
       <Flash error={query.error} ok={query.ok} />
       <form action={savePort} className="grid gap-2 rounded-2xl border bg-card p-4 md:grid-cols-4">
+        <CsrfField />
         <Input name="name" placeholder="Nama" required />
         <Input name="city" placeholder="Kota" required />
         <Input name="province" placeholder="Provinsi" />
@@ -30,6 +32,7 @@ export default async function PortsPage({ searchParams }: { searchParams: Promis
       </div>
       {(requests ?? []).map((request) => (
         <form key={request.id} action={reviewPort} className="flex flex-wrap items-center gap-2 rounded-xl border bg-card p-3 text-sm">
+        <CsrfField />
           <input type="hidden" name="id" value={request.id} />
           <p>{request.name}, {request.city} · {label(request.status)} · {request.note}</p>
           <Input name="note" placeholder="Catatan" />

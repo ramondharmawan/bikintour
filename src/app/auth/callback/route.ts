@@ -4,13 +4,12 @@ import { safePath } from "@/lib/session"
 import { supabaseEnv } from "@/lib/supabase/server"
 
 /**
- * Sesi dari kode OAuth/PKCE atau token_hash recovery (tautan same-origin di email).
+ * Sesi dari kode OAuth/PKCE saja.
+ * Recovery sandi memakai /auth/pulihkan/[blob] agar hashed_token tidak di query string.
  */
 export async function GET(request: NextRequest) {
   const url = new URL(request.url)
   const code = url.searchParams.get("code")
-  const tokenHash = url.searchParams.get("token_hash")
-  const type = url.searchParams.get("type")
   const next = safePath(url.searchParams.get("next") || "/akun", "/akun")
   const origin = url.origin
 
@@ -21,7 +20,7 @@ export async function GET(request: NextRequest) {
     )
   }
 
-  if (!code && !(tokenHash && type)) {
+  if (!code) {
     return NextResponse.redirect(new URL("/masuk?error=" + encodeURIComponent("Tautan tidak valid."), origin))
   }
 
@@ -39,26 +38,10 @@ export async function GET(request: NextRequest) {
     },
   })
 
-  let error = null
-  if (tokenHash && type === "recovery") {
-    const result = await supabase.auth.verifyOtp({
-      type: "recovery",
-      token_hash: tokenHash,
-    })
-    error = result.error
-  } else if (code) {
-    const result = await supabase.auth.exchangeCodeForSession(code)
-    error = result.error
-  } else {
-    return NextResponse.redirect(new URL("/masuk?error=" + encodeURIComponent("Tautan tidak valid."), origin))
-  }
-
+  const { error } = await supabase.auth.exchangeCodeForSession(code)
   if (error) {
     return NextResponse.redirect(
-      new URL(
-        "/lupa-sandi?error=" + encodeURIComponent("Tautan kedaluwarsa atau sudah dipakai. Minta tautan baru."),
-        origin,
-      ),
+      new URL("/masuk?error=" + encodeURIComponent("Tautan kedaluwarsa atau sudah dipakai."), origin),
     )
   }
 

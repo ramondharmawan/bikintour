@@ -6,6 +6,7 @@ import { Label } from "@/components/ui/label"
 import { label, rupiah, whenWita } from "@/lib/format"
 import { requireUser } from "@/lib/session"
 import { markRead, updateProfile } from "@/server/auth-actions"
+import { CsrfField } from "@/components/csrf-field"
 
 export const dynamic = "force-dynamic"
 
@@ -54,6 +55,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
       <h1 className="font-display text-4xl">Akun pelanggan</h1>
       <Flash error={query.error} ok={query.ok} />
       <form action={updateProfile} className="grid gap-3 rounded-2xl border bg-card p-4 md:grid-cols-2">
+        <CsrfField />
         <div><Label htmlFor="full_name">Nama</Label><Input id="full_name" name="full_name" defaultValue={profile?.full_name ?? ""} /></div>
         <div><Label htmlFor="phone">Telepon</Label><Input id="phone" name="phone" defaultValue={profile?.phone ?? ""} /></div>
         <Button type="submit" className="md:col-span-2 w-max">Simpan profil</Button>
@@ -74,6 +76,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
         {notes.length === 0 ? <p className="text-sm text-muted-foreground">Belum ada notifikasi.</p> : null}
         {notes.map((note) => (
           <form key={note.id} action={markRead} className="rounded-2xl border bg-card p-4 text-sm">
+        <CsrfField />
             <input type="hidden" name="id" value={note.id} />
             <p className="font-medium">{note.title}</p>
             <p>{note.body}</p>

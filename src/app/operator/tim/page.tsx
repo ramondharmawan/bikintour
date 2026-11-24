@@ -4,6 +4,7 @@ import { Input } from "@/components/ui/input"
 import { label } from "@/lib/format"
 import { requireOperator } from "@/lib/session"
 import { inviteMember } from "@/server/admin-actions"
+import { CsrfField } from "@/components/csrf-field"
 
 export const dynamic = "force-dynamic"
 
@@ -20,6 +21,7 @@ export default async function TeamPage({ searchParams }: { searchParams: Promise
       </p>
       <Flash error={query.error} ok={query.ok} />
       <form action={inviteMember} className="grid gap-2 rounded-2xl border bg-card p-4 md:grid-cols-[1fr_180px_auto]">
+        <CsrfField />
         <input type="hidden" name="operator_id" value={operatorId} />
         <Input name="email" type="email" required placeholder="email staf" />
         <select name="role" className="h-10 rounded-md border bg-background px-2">

@@ -5,6 +5,7 @@ import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { requireUser } from "@/lib/session"
 import { registerOperator } from "@/server/auth-actions"
+import { CsrfField } from "@/components/csrf-field"
 
 export default async function PartnerPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const query = await searchParams
@@ -15,6 +16,7 @@ export default async function PartnerPage({ searchParams }: { searchParams: Prom
       <p className="text-sm text-muted-foreground">Status awal menunggu tinjauan. Sebelum disetujui, Anda dapat menyiapkan profil dan boat, tetapi tidak dapat menerbitkan keberangkatan.</p>
       <Flash error={query.error} ok={query.ok} />
       <form action={registerOperator} className="space-y-3 rounded-2xl border bg-card p-4">
+        <CsrfField />
         <Label htmlFor="legal_name">Nama badan usaha</Label>
         <Input id="legal_name" name="legal_name" required />
         <Label htmlFor="brand_name">Nama merek</Label>

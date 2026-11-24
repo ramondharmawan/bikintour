@@ -4,6 +4,7 @@ import { Input } from "@/components/ui/input"
 import { label, rupiah } from "@/lib/format"
 import { requirePlatform } from "@/lib/session"
 import { buildSettlement, markSettlementPaid } from "@/server/admin-actions"
+import { CsrfField } from "@/components/csrf-field"
 
 export const dynamic = "force-dynamic"
 
@@ -20,6 +21,7 @@ export default async function AdminSettlement({ searchParams }: { searchParams: 
       <p className="text-sm text-muted-foreground">Menyusun settlement tidak mengirim uang. Status sudah dibayar hanya setelah referensi transfer diisi.</p>
       <Flash error={query.error} ok={query.ok} />
       <form action={buildSettlement} className="grid gap-2 rounded-2xl border bg-card p-4 md:grid-cols-4">
+        <CsrfField />
         <select name="operator_id" required className="h-10 rounded-md border bg-background px-2">
           {(operators ?? []).map((operator) => <option key={operator.id} value={operator.id}>{operator.brand_name}</option>)}
         </select>
@@ -34,6 +36,7 @@ export default async function AdminSettlement({ searchParams }: { searchParams: 
           <p className="font-medium">Hak pembayaran operator {rupiah(row.payable_idr)}</p>
           {row.status !== "paid" ? (
             <form action={markSettlementPaid} className="flex flex-wrap gap-2">
+        <CsrfField />
               <input type="hidden" name="id" value={row.id} />
               <Input name="reference" placeholder="Referensi transfer" required />
               <Input name="note" placeholder="Catatan" />

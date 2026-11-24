@@ -13,6 +13,7 @@ import {
   enforceRateLimit,
   go,
   message,
+  requireCsrf,
   requireOperatorAccess,
   requirePlatformAdmin,
   requirePlatformStaff,
@@ -22,6 +23,7 @@ import {
 } from "@/server/helpers"
 
 export async function createOperator(formData: FormData) {
+  await requireCsrf(formData, "/admin/operator")
   const { supabase } = await requirePlatformAdmin("/admin/operator")
   const brandName = String(formData.get("brand_name") || "").slice(0, 120)
   const slug =
@@ -44,6 +46,7 @@ export async function createOperator(formData: FormData) {
 }
 
 export async function setOperatorStatus(formData: FormData) {
+  await requireCsrf(formData, "/admin/operator")
   const { supabase } = await requirePlatformAdmin("/admin/operator")
   const id = safeUuid(formData.get("operator_id"))
   if (!id) go("/admin/operator", "Operator tidak valid.")
@@ -59,6 +62,7 @@ export async function setOperatorStatus(formData: FormData) {
 }
 
 export async function savePort(formData: FormData) {
+  await requireCsrf(formData, "/admin/pelabuhan")
   const { supabase } = await requirePlatformStaff("/admin/pelabuhan")
   const { error } = await supabase.from("ports").insert({
     name: String(formData.get("name") || "").slice(0, 120),
@@ -71,6 +75,7 @@ export async function savePort(formData: FormData) {
 }
 
 export async function reviewPort(formData: FormData) {
+  await requireCsrf(formData, "/admin/pelabuhan")
   const { supabase } = await requirePlatformStaff("/admin/pelabuhan")
   const id = safeUuid(formData.get("id"))
   if (!id) go("/admin/pelabuhan", "Pengajuan tidak valid.")
@@ -84,6 +89,7 @@ export async function reviewPort(formData: FormData) {
 }
 
 export async function saveCommission(formData: FormData) {
+  await requireCsrf(formData, "/admin/komisi")
   const { supabase } = await requirePlatformStaff("/admin/komisi")
   const operator = safeUuid(formData.get("operator_id")) || null
   const { error } = await supabase.from("commission_rules").insert({
@@ -98,6 +104,7 @@ export async function saveCommission(formData: FormData) {
 }
 
 export async function reviewChange(formData: FormData) {
+  await requireCsrf(formData, "/admin/perubahan")
   const { supabase } = await requirePlatformAdmin("/admin/perubahan")
   const id = safeUuid(formData.get("id"))
   if (!id) go("/admin/perubahan", "Pengajuan tidak valid.")
@@ -111,6 +118,7 @@ export async function reviewChange(formData: FormData) {
 }
 
 export async function buildSettlement(formData: FormData) {
+  await requireCsrf(formData, "/admin/settlement")
   const { supabase } = await requirePlatformAdmin("/admin/settlement")
   const operator = safeUuid(formData.get("operator_id"))
   if (!operator) go("/admin/settlement", "Operator tidak valid.")
@@ -124,6 +132,7 @@ export async function buildSettlement(formData: FormData) {
 }
 
 export async function markSettlementPaid(formData: FormData) {
+  await requireCsrf(formData, "/admin/settlement")
   const { supabase } = await requirePlatformAdmin("/admin/settlement")
   const id = safeUuid(formData.get("id"))
   if (!id) go("/admin/settlement", "Settlement tidak valid.")
@@ -137,6 +146,7 @@ export async function markSettlementPaid(formData: FormData) {
 }
 
 export async function savePackage(formData: FormData) {
+  await requireCsrf(formData, "/admin/paket")
   const { supabase } = await requirePlatformStaff("/admin/paket")
   const title = String(formData.get("title") || "").slice(0, 160)
   const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60)
@@ -156,6 +166,7 @@ export async function savePackage(formData: FormData) {
 }
 
 export async function reviewDocument(formData: FormData) {
+  await requireCsrf(formData, "/admin/operator")
   const { supabase } = await requirePlatformAdmin("/admin/operator")
   const id = safeUuid(formData.get("id"))
   if (!id) go("/admin/operator", "Dokumen tidak valid.")
@@ -169,6 +180,7 @@ export async function reviewDocument(formData: FormData) {
 }
 
 export async function inviteMember(formData: FormData) {
+  await requireCsrf(formData, "/operator/tim")
   const email = String(formData.get("email") || "").trim().toLowerCase()
   const operatorId = safeUuid(formData.get("operator_id"))
   if (!operatorId) go("/operator/tim", "Operator tidak valid.")
@@ -197,6 +209,7 @@ export async function inviteMember(formData: FormData) {
 export async function acceptInvite(formData: FormData) {
   const token = safeToken(formData.get("token"))
   if (!token) go("/akun", "Undangan tidak valid.")
+  await requireCsrf(formData, `/undang/${token}`)
   const supabase = await createClient()
   const {
     data: { user },
@@ -212,6 +225,7 @@ export async function acceptInvite(formData: FormData) {
 }
 
 export async function uploadDocument(formData: FormData) {
+  await requireCsrf(formData, "/operator/profil")
   const operatorId = safeUuid(formData.get("operator_id"))
   if (!operatorId) go("/operator/profil", "Operator tidak valid.")
   const { supabase } = await requireOperatorAccess("/operator/profil", operatorId, "profile")

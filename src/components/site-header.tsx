@@ -5,6 +5,7 @@ import { getI18n } from "@/i18n/get-locale"
 import { brand } from "@/lib/brand"
 import { getSession } from "@/lib/session"
 import { signOut } from "@/server/auth-actions"
+import { CsrfField } from "@/components/csrf-field"
 
 export async function SiteHeader() {
   const { locale, dict } = await getI18n()
@@ -61,6 +62,7 @@ export async function SiteHeader() {
               ))}
               {user ? (
                 <form action={signOut}>
+        <CsrfField />
                   <button className="w-full rounded-lg px-2 py-2 text-left text-sm hover:bg-secondary" type="submit">
                     {dict.nav.signOut}
                   </button>
@@ -100,6 +102,7 @@ function AccountActions({
       ))}
       {user ? (
         <form action={signOut}>
+        <CsrfField />
           <Button variant="outline" type="submit">
             {signOutLabel}
           </Button>

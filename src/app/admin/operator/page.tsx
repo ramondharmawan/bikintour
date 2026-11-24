@@ -5,6 +5,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { label } from "@/lib/format"
 import { requirePlatform } from "@/lib/session"
 import { createOperator, reviewDocument, setOperatorStatus } from "@/server/admin-actions"
+import { CsrfField } from "@/components/csrf-field"
 
 export const dynamic = "force-dynamic"
 
@@ -20,6 +21,7 @@ export default async function AdminOperators({ searchParams }: { searchParams: P
       <Flash error={query.error} ok={query.ok} />
       {isAdmin ? (
         <form action={createOperator} className="grid gap-2 rounded-2xl border bg-card p-4 md:grid-cols-2">
+        <CsrfField />
           <Input name="legal_name" placeholder="Nama badan" required />
           <Input name="brand_name" placeholder="Merek" required />
           <Input name="email" type="email" placeholder="Email" />
@@ -35,6 +37,7 @@ export default async function AdminOperators({ searchParams }: { searchParams: P
           {operator.status_reason ? <p>Alasan: {operator.status_reason}</p> : null}
           {isAdmin ? (
             <form action={setOperatorStatus} className="flex flex-wrap gap-2">
+        <CsrfField />
               <input type="hidden" name="operator_id" value={operator.id} />
               <select name="status" defaultValue={operator.status} className="h-9 rounded-md border bg-background px-2">
                 {["draft", "pending_review", "approved", "rejected", "suspended"].map((status) => <option key={status} value={status}>{label(status)}</option>)}
@@ -50,6 +53,7 @@ export default async function AdminOperators({ searchParams }: { searchParams: P
       {(docs ?? []).map((doc) =>
         isAdmin ? (
           <form key={doc.id} action={reviewDocument} className="grid gap-2 rounded-xl border bg-card p-3 text-sm md:grid-cols-[1fr_160px_1fr_auto]">
+        <CsrfField />
             <input type="hidden" name="id" value={doc.id} />
             <p>{doc.file_name} · {doc.doc_type} · {label(doc.status)}</p>
             <select name="status" defaultValue={doc.status === "uploaded" ? "under_review" : doc.status} className="h-9 rounded-md border bg-background px-2">

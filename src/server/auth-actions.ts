@@ -14,6 +14,7 @@ import {
   verificationEmailHtml,
 } from "@/lib/email"
 import { assertCsrfForm } from "@/lib/csrf"
+import { sealRecoveryToken } from "@/lib/recovery-seal"
 import { safePath } from "@/lib/session"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { createClient } from "@/lib/supabase/server"
@@ -26,6 +27,7 @@ import {
   hashBucket,
   message,
   publicAuthError,
+  requireCsrf,
   requireOperatorAccess,
   requireSignedIn,
   safeToken,
@@ -77,6 +79,7 @@ export async function signIn(formData: FormData) {
 }
 
 export async function signUp(formData: FormData) {
+  await requireCsrf(formData, "/daftar")
   const supabase = await createClient()
   const email = String(formData.get("email") || "").trim().toLowerCase()
   const password = String(formData.get("password") || "")
@@ -157,6 +160,7 @@ export async function confirmEmail(token: string) {
 
 /** Minta tautan atur ulang sandi. Respons selalu generik agar tidak bocorkan keberadaan email. */
 export async function requestPasswordReset(formData: FormData) {
+  await requireCsrf(formData, "/lupa-sandi")
   const email = String(formData.get("email") || "")
     .trim()
     .toLowerCase()
@@ -182,8 +186,9 @@ export async function requestPasswordReset(formData: FormData) {
       return
     }
 
-    // Hanya tautan same-origin di email — bukan action_link host Supabase.
-    const resetLink = `${appBaseUrl()}/auth/callback?token_hash=${encodeURIComponent(hashedToken)}&type=recovery&next=${encodeURIComponent("/atur-ulang-sandi")}`
+    // Blob tersimpan di path — bukan query token_hash Supabase.
+    const sealed = sealRecoveryToken(hashedToken)
+    const resetLink = `${appBaseUrl()}/auth/pulihkan/${sealed}`
     const sent = await sendResendEmail({
       to: email,
       subject: `Atur ulang kata sandi ${brand.name}`,
@@ -197,6 +202,7 @@ export async function requestPasswordReset(formData: FormData) {
 }
 
 export async function updatePassword(formData: FormData) {
+  await requireCsrf(formData, "/atur-ulang-sandi")
   const password = String(formData.get("password") || "")
   const confirm = String(formData.get("confirm") || "")
   if (password.length < 8 || password.length > 128) {
@@ -216,13 +222,15 @@ export async function updatePassword(formData: FormData) {
   go("/masuk", undefined, "Kata sandi diperbarui. Silakan masuk.")
 }
 
-export async function signOut() {
+export async function signOut(formData?: FormData) {
+  if (formData) await requireCsrf(formData, "/")
   const supabase = await createClient()
   await supabase.auth.signOut()
   redirect("/")
 }
 
 export async function registerOperator(formData: FormData) {
+  await requireCsrf(formData, "/daftar/mitra")
   const { supabase } = await requireSignedIn("/daftar/mitra")
   const { error } = await supabase.rpc("register_operator", {
     p_legal: String(formData.get("legal_name") || "").slice(0, 160),
@@ -236,6 +244,8 @@ export async function registerOperator(formData: FormData) {
 }
 
 export async function chooseOperator(formData: FormData) {
+  const next = safePath(String(formData.get("next") || "/operator"), "/operator")
+  await requireCsrf(formData, next)
   const operatorId = String(formData.get("operator_id") || "").trim()
   if (!/^[0-9a-f-]{36}$/i.test(operatorId)) go("/operator", "Operator tidak valid.")
   await requireOperatorAccess("/operator", operatorId)
@@ -250,6 +260,7 @@ export async function chooseOperator(formData: FormData) {
 }
 
 export async function updateProfile(formData: FormData) {
+  await requireCsrf(formData, "/akun")
   const { supabase, user } = await requireSignedIn("/akun")
   const { error } = await supabase
     .from("profiles")
@@ -263,6 +274,7 @@ export async function updateProfile(formData: FormData) {
 }
 
 export async function markRead(formData: FormData) {
+  await requireCsrf(formData, "/akun")
   const { supabase, user } = await requireSignedIn("/akun")
   const id = String(formData.get("id") || "").trim()
   if (!/^[0-9a-f-]{36}$/i.test(id)) redirect("/akun")

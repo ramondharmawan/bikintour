@@ -10,9 +10,11 @@ import {
   go,
   hashBucket,
   message,
+  requireCsrf,
 } from "@/server/helpers"
 
 export async function createAiTour(formData: FormData) {
+  await requireCsrf(formData, "/paket/ai")
   const supabase = await createClient()
   const {
     data: { user },

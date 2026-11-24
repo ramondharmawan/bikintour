@@ -2,6 +2,7 @@ import { Flash } from "@/components/flash"
 import { Button } from "@/components/ui/button"
 import { requireUser } from "@/lib/session"
 import { acceptInvite } from "@/server/admin-actions"
+import { CsrfField } from "@/components/csrf-field"
 
 export default async function InvitePage({
   params,
@@ -19,6 +20,7 @@ export default async function InvitePage({
       <p className="text-sm text-muted-foreground">Undangan hanya berlaku untuk email {user.email}. Tidak ada kata sandi yang dikirim.</p>
       <Flash error={query.error} />
       <form action={acceptInvite}>
+        <CsrfField />
         <input type="hidden" name="token" value={token} />
         <Button type="submit">Gabung ke operator</Button>
       </form>

@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { getI18n } from "@/i18n/get-locale"
 import { requestPasswordReset } from "@/server/auth-actions"
+import { CsrfField } from "@/components/csrf-field"
 
 export default async function ForgotPasswordPage({
   searchParams,
@@ -19,6 +20,7 @@ export default async function ForgotPasswordPage({
       <p className="text-sm text-muted-foreground">{dict.auth.forgotHint}</p>
       <Flash error={query.error} ok={query.ok} />
       <form action={requestPasswordReset} className="space-y-3 rounded-2xl border bg-card p-4">
+        <CsrfField />
         <Label htmlFor="email">{dict.schedule.contactEmail}</Label>
         <Input id="email" name="email" type="email" required autoComplete="email" />
         <Button type="submit" className="w-full">

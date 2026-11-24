@@ -5,6 +5,7 @@ import { witaInputToIso } from "@/lib/format"
 import {
   go,
   message,
+  requireCsrf,
   requireOperatorAccess,
   requireSignedIn,
   safeBack,
@@ -13,6 +14,7 @@ import {
 
 export async function saveBoat(formData: FormData) {
   const back = safeBack(formData.get("back"), "/operator/boat")
+  await requireCsrf(formData, back)
   const operatorId = safeUuid(formData.get("operator_id"))
   if (!operatorId) go(back, "Operator tidak valid.")
   const { supabase } = await requireOperatorAccess(back, operatorId, "boats")
@@ -46,6 +48,7 @@ export async function saveBoat(formData: FormData) {
 
 export async function saveRoute(formData: FormData) {
   const back = safeBack(formData.get("back"), "/operator/rute")
+  await requireCsrf(formData, back)
   const operatorId = safeUuid(formData.get("operator_id"))
   const origin = safeUuid(formData.get("origin_port_id"))
   const destination = safeUuid(formData.get("destination_port_id"))
@@ -66,6 +69,7 @@ export async function saveRoute(formData: FormData) {
 
 export async function saveDeparture(formData: FormData) {
   const back = safeBack(formData.get("back"), "/operator/jadwal")
+  await requireCsrf(formData, back)
   const operatorId = safeUuid(formData.get("operator_id"))
   const boatId = safeUuid(formData.get("boat_id"))
   const routeId = safeUuid(formData.get("route_id"))
@@ -101,6 +105,7 @@ export async function saveDeparture(formData: FormData) {
 
 export async function saveFare(formData: FormData) {
   const back = safeBack(formData.get("back"), "/operator/harga")
+  await requireCsrf(formData, back)
   const operatorId = safeUuid(formData.get("operator_id"))
   const routeId = safeUuid(formData.get("route_id"))
   if (!operatorId || !routeId) go(back, "Data harga tidak valid.")
@@ -133,6 +138,7 @@ export async function saveFare(formData: FormData) {
 }
 
 export async function saveOperatorProfile(formData: FormData) {
+  await requireCsrf(formData, "/operator/profil")
   const id = safeUuid(formData.get("operator_id"))
   if (!id) go("/operator/profil", "Operator tidak valid.")
   const { supabase } = await requireOperatorAccess("/operator/profil", id, "profile")
@@ -153,6 +159,7 @@ export async function saveOperatorProfile(formData: FormData) {
 }
 
 export async function requestPort(formData: FormData) {
+  await requireCsrf(formData, "/operator/rute")
   const operatorId = safeUuid(formData.get("operator_id"))
   if (!operatorId) go("/operator/rute", "Operator tidak valid.")
   const { supabase } = await requireOperatorAccess("/operator/rute", operatorId, "routes")
@@ -168,6 +175,7 @@ export async function requestPort(formData: FormData) {
 }
 
 export async function submitChange(formData: FormData) {
+  await requireCsrf(formData, "/operator/perubahan")
   const departure = safeUuid(formData.get("departure_id"))
   if (!departure) go("/operator/perubahan", "Keberangkatan tidak valid.")
   const { supabase: authed } = await requireSignedIn("/operator/perubahan")

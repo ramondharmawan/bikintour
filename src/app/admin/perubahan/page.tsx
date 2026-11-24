@@ -4,6 +4,7 @@ import { Input } from "@/components/ui/input"
 import { label } from "@/lib/format"
 import { requirePlatform } from "@/lib/session"
 import { reviewChange } from "@/server/admin-actions"
+import { CsrfField } from "@/components/csrf-field"
 
 export const dynamic = "force-dynamic"
 
@@ -18,6 +19,7 @@ export default async function AdminChanges({ searchParams }: { searchParams: Pro
       {(data ?? []).length === 0 ? <p className="text-sm">Tidak ada pengajuan.</p> : null}
       {(data ?? []).map((request) => (
         <form key={request.id} action={reviewChange} className="space-y-2 rounded-xl border bg-card p-3 text-sm">
+        <CsrfField />
           <input type="hidden" name="id" value={request.id} />
           <p className="font-medium">{label(request.request_type)} · {label(request.status)}</p>
           <p>{request.reason}</p>

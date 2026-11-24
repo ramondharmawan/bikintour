@@ -3,6 +3,7 @@ import { DashboardShell } from "@/components/dashboard-shell"
 import { adminLinks } from "@/components/nav"
 import { requirePlatform } from "@/lib/session"
 import { chooseOperator } from "@/server/auth-actions"
+import { CsrfField } from "@/components/csrf-field"
 
 const ADMIN_ONLY_HREFS = new Set([
   "/admin/booking",
@@ -26,6 +27,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     <DashboardShell title="Admin" hint={`Masuk sebagai ${ctx?.platform_role}. Bukan menyamar menjadi operator.`} links={links}>
       {operators.length > 0 ? (
         <form action={chooseOperator} className="flex flex-wrap items-center gap-2 rounded-2xl border bg-card p-3 text-sm">
+        <CsrfField />
           <input type="hidden" name="next" value="/operator" />
           <label htmlFor="operator_id">Lihat data operator</label>
           <select id="operator_id" name="operator_id" className="h-9 rounded-md border bg-background px-2">

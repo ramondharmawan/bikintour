@@ -11,6 +11,7 @@ import { getSession } from "@/lib/session"
 import { t } from "@/i18n/dictionaries"
 import { getI18n } from "@/i18n/get-locale"
 import { placeBooking } from "@/server/booking-actions"
+import { CsrfField } from "@/components/csrf-field"
 
 export const dynamic = "force-dynamic"
 
@@ -172,6 +173,7 @@ export default async function DeparturePage({
         ) : null}
         {user && price && (jenis === "sj" || returnPrice) ? (
           <form action={placeBooking} className="space-y-3 border-t pt-3">
+        <CsrfField />
             <input type="hidden" name="departure_id" value={id} />
             <input type="hidden" name="return_departure" value={returnPrice ? selectedReturnId : ""} />
             <input type="hidden" name="expected_total" value={String(total)} />
