@@ -102,13 +102,28 @@ export function safeBack(value: unknown, fallback: string): string {
   return safePath(String(value ?? "").trim() || fallback, fallback)
 }
 
+function looksLikeIp(value: string) {
+  // IPv4 atau IPv6 sederhana — tolak string kosong / header palsu aneh.
+  if (value.length < 3 || value.length > 45) return false
+  if (value.includes("/") || value.includes(" ")) return false
+  return /^[0-9a-fA-F.:]+$/.test(value)
+}
+
 export async function clientIp() {
   const h = await headers()
-  // Host menaruh IP klien asli di hop kiri (pertama). Hop kanan bisa diisi klien palsu.
+  // Jangan percaya X-Forwarded-For multi-hop (klien bisa menyisipkan hop).
+  // Pakai header connecting yang biasanya ditulis edge, atau XFF satu hop saja.
+  const platform =
+    h.get("cf-connecting-ip")?.trim() ||
+    h.get("x-vercel-forwarded-for")?.split(",")[0]?.trim() ||
+    h.get("x-real-ip")?.trim()
+  if (platform && looksLikeIp(platform)) return platform
+
   const forwarded = h.get("x-forwarded-for")
   if (forwarded) {
     const parts = forwarded.split(",").map((part) => part.trim()).filter(Boolean)
-    if (parts.length > 0) return parts[0]!
+    // Satu hop = edge mengganti/menetapkan header. Multi-hop = berisiko spoof → abaikan.
+    if (parts.length === 1 && looksLikeIp(parts[0]!)) return parts[0]!
   }
   return "unknown"
 }

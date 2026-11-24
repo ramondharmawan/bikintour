@@ -240,7 +240,12 @@ export async function chooseOperator(formData: FormData) {
   if (!/^[0-9a-f-]{36}$/i.test(operatorId)) go("/operator", "Operator tidak valid.")
   await requireOperatorAccess("/operator", operatorId)
   const jar = await cookies()
-  jar.set("bt_operator", operatorId, { path: "/", httpOnly: true, sameSite: "lax" })
+  jar.set("bt_operator", operatorId, {
+    path: "/",
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+  })
   redirect(safePath(String(formData.get("next") || "/operator"), "/operator"))
 }
 
