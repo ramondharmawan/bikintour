@@ -1,6 +1,6 @@
 import { createServerClient } from "@supabase/ssr"
 import { NextResponse, type NextRequest } from "next/server"
-import { csrfCookie, csrfMatches, sameOriginPost } from "@/lib/csrf"
+import { csrfCookie, csrfMatches, sameOriginPost } from "@/lib/csrf-edge"
 import { safePath } from "@/lib/session"
 import { supabaseEnv } from "@/lib/supabase/server"
 import { clientIp, enforceLoginRateLimit } from "@/server/helpers"

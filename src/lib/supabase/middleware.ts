@@ -1,6 +1,6 @@
 import { createServerClient } from "@supabase/ssr"
 import { NextResponse, type NextRequest } from "next/server"
-import { csrfCookie, newCsrfToken } from "@/lib/csrf"
+import { csrfCookie, newCsrfToken } from "@/lib/csrf-edge"
 
 function buildCsp(nonce: string) {
   return [
