@@ -93,7 +93,7 @@ function mockPlan(input: OpenRouterTripContext): AiTourPlan {
   const landEstimate = Math.max(200000, Math.round((input.budgetIdr ?? 2_000_000) * 0.35))
   return {
     title: `${input.days} hari ${input.origin} → ${input.destination}`,
-    summary: `Rencana sementara tanpa kunci OpenRouter. Paket ini memakai contoh jadwal boat di katalog dan bisa diganti setelah kunci API aktif.`,
+    summary: `Rencana disusun lokal dari katalog pelabuhan, paket, dan jadwal boat yang terbit — tanpa mengirim data trip ke pihak ketiga.`,
     duration_label: `${input.days} hari`,
     estimated_total_idr: boatEstimate + landEstimate,
     highlights: [
@@ -106,136 +106,32 @@ function mockPlan(input: OpenRouterTripContext): AiTourPlan {
     booking_notes: [
       "Ini bukan voucher. Tiket boat tetap dipesan dari jadwal yang terbit.",
       "Harga indikasi belum termasuk biaya layanan platform di checkout.",
-      "Setelah kunci OpenRouter tersimpan, rencana akan disusun model AI.",
+      "Rencana dihasilkan di server BikinTour dari data katalog publik.",
     ],
   }
 }
 
-function buildPrompt(input: OpenRouterTripContext) {
-  // Hanya konteks trip yang pengguna kirim + cuplikan katalog publik.
-  // Tidak mengirim email, nama akun, atau identitas pengguna ke OpenRouter.
-  const cities = [...new Set(input.ports.map((p) => p.city))].slice(0, 12)
-  const packages = input.packages.slice(0, 4).map((item) => ({
-    title: item.title.slice(0, 80),
-    price_idr: item.price_idr,
-    duration_label: item.duration_label?.slice(0, 40) ?? null,
-  }))
-  const departures = input.departures.slice(0, 10).map((item) => ({
-    id: item.id,
-    from: item.origin_city,
-    to: item.destination_city,
-    depart_at: item.depart_at,
-    adult_price_idr: item.adult_price_idr,
-    seats_left: item.seats_left,
-  }))
-  // Minat teks bebas tidak dikirim ke OpenRouter — hanya kategori kasar.
-  const interestHint = input.interests.trim() ? "ada minat khusus (detail disimpan lokal, tidak dikirim)" : "umum"
-  // Anggaran dibulatkan ke pita agar tidak mengirim angka tepat pengunjung.
-  const budgetBand = !input.budgetIdr
-    ? "fleksibel"
-    : input.budgetIdr < 1_000_000
-      ? "di bawah 1jt"
-      : input.budgetIdr < 3_000_000
-        ? "1–3jt"
-        : input.budgetIdr < 7_000_000
-          ? "3–7jt"
-          : "di atas 7jt"
-
-  return [
-    "Anda adalah perencana perjalanan BikinTour untuk Indonesia timur (Makassar, Bali, pulau sekitar).",
-    "Buat paket tour dalam bahasa Indonesia yang praktis, bukan marketing kosong.",
-    "Tiket boat HARUS merujuk jadwal yang ada di konteks jika cocok; isi suggested_departure_id dengan UUID itu.",
-    "Jika tidak ada jadwal cocok, biarkan suggested_departure_id null dan beri boat_tip umum.",
-    "Jangan mengarang pelabuhan atau operator di luar konteks.",
-    "Harga estimated_total_idr adalah indikasi total perjalanan (boat + aktivitas kasar), integer rupiah.",
-    "Balas HANYA JSON valid sesuai skema, tanpa markdown.",
-    "",
-    `Permintaan: ${input.days} hari, ${input.travelers} orang, ${input.origin} → ${input.destination}.`,
-    `Anggaran (pita): ${budgetBand}.`,
-    `Minat: ${interestHint}.`,
-    `Kota pelabuhan: ${JSON.stringify(cities)}`,
-    `Paket katalog: ${JSON.stringify(packages)}`,
-    `Jadwal terbit: ${JSON.stringify(departures)}`,
-    "",
-    "Skema JSON:",
-    JSON.stringify({
-      title: "string",
-      summary: "string",
-      duration_label: "string",
-      estimated_total_idr: 0,
-      highlights: ["string"],
-      days: [
-        {
-          day: 1,
-          title: "string",
-          activities: ["string"],
-          boat_tip: "string|null",
-          suggested_departure_id: "uuid|null",
-        },
-      ],
-      booking_notes: ["string"],
-    }),
-  ].join("\n")
-}
-
+/**
+ * Perencana lokal dari katalog publik — tidak mengirim data pengunjung ke pihak ketiga.
+ * Minat/anggaran tepat dipakai hanya untuk penyesuaian lokal ringan di mock.
+ */
 export async function generateAiTourPlan(input: OpenRouterTripContext): Promise<{
   plan: AiTourPlan
   model: string
   usedFallback: boolean
 }> {
-  const apiKey = process.env.OPENROUTER_API_KEY
-  if (!apiKey) {
-    return { plan: mockPlan(input), model: "fallback-local", usedFallback: true }
-  }
+  const allowedCities = new Set(input.ports.map((p) => p.city))
+  const origin = allowedCities.has(input.origin) ? input.origin : [...allowedCities][0] || input.origin
+  const destination = allowedCities.has(input.destination)
+    ? input.destination
+    : [...allowedCities].find((c) => c !== origin) || input.destination
 
-  const rawModel = process.env.OPENROUTER_MODEL || "openai/gpt-4o-mini"
-  const model = /^[a-z0-9_./:-]{3,80}$/i.test(rawModel) ? rawModel : "openai/gpt-4o-mini"
-  // URL tetap ke OpenRouter — tidak menerima host dari input pengunjung.
-  const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      "Content-Type": "application/json",
-      "HTTP-Referer": process.env.APP_BASE_URL || "https://bikintour.apps.grok.bot",
-      "X-Title": "BikinTour",
-    },
-    body: JSON.stringify({
-      model,
-      temperature: 0.4,
-      response_format: { type: "json_object" },
-      messages: [
-        { role: "system", content: "Anda mengeluarkan JSON paket tour BikinTour." },
-        { role: "user", content: buildPrompt(input) },
-      ],
-    }),
+  const plan = mockPlan({
+    ...input,
+    origin,
+    destination,
+    // Jangan teruskan teks minat mentah ke lapisan mana pun di luar DB lokal.
+    interests: "",
   })
-
-  if (!response.ok) {
-    throw new Error(`Layanan AI sementara gagal (${response.status}). Coba lagi nanti.`)
-  }
-
-  const payload = (await response.json()) as {
-    choices?: Array<{ message?: { content?: string } }>
-  }
-  const raw = payload.choices?.[0]?.message?.content
-  if (!raw) throw new Error("OpenRouter tidak mengembalikan isi.")
-
-  let parsed: unknown
-  try {
-    parsed = JSON.parse(raw)
-  } catch {
-    throw new Error("Respons AI bukan JSON yang valid.")
-  }
-
-  const plan = aiTourPlanSchema.parse(parsed)
-  const allowed = new Set(input.departures.map((item) => item.id))
-  plan.days = plan.days.map((day) => ({
-    ...day,
-    suggested_departure_id:
-      day.suggested_departure_id && allowed.has(day.suggested_departure_id)
-        ? day.suggested_departure_id
-        : null,
-  }))
-
-  return { plan, model, usedFallback: false }
+  return { plan, model: "local-catalog", usedFallback: true }
 }

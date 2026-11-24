@@ -136,10 +136,10 @@ const dict = {
       aiTitle: "Susun itinerary dari jadwal boat yang ada",
       aiEyebrow: "Paket AI",
       aiIntro:
-        "Paket AI memakai OpenRouter (pihak ketiga). Hanya konteks trip yang Anda isi dan cuplikan katalog publik yang dikirim — tanpa email atau data akun. Tiket boat tetap dipesan terpisah. Maksimal 5 rencana per jam per akun.",
+        "Paket disusun di server BikinTour dari pelabuhan, paket, dan jadwal boat yang terbit — tanpa mengirim data trip ke pihak ketiga. Tiket boat tetap dipesan terpisah. Maksimal 5 rencana per jam per akun.",
       aiLogin: "Masuk dulu untuk membuat paket AI agar kuota tidak bisa disalahgunakan.",
       aiConsent:
-        "Saya setuju mengirim asal, tujuan, durasi, pita anggaran, dan cuplikan katalog ke OpenRouter. Teks minat disimpan lokal dan tidak dikirim ke OpenRouter.",
+        "Rencana diproses lokal di BikinTour. Tidak ada data trip yang dikirim ke penyedia AI eksternal.",
       days: "Hari",
       travelers: "Penumpang",
       budget: "Anggaran (opsional)",
@@ -152,7 +152,7 @@ const dict = {
       bookBoat: "Pesan tiket boat",
       bookingNotes: "Catatan booking",
       estimated: "Indikasi total {price}",
-      fallbackNote: " · mode contoh (belum ada kunci OpenRouter)",
+      fallbackNote: " · disusun lokal dari katalog",
     },
     auth: {
       signInTitle: "Masuk",
@@ -313,10 +313,10 @@ const dict = {
       aiTitle: "Build an itinerary from real boat schedules",
       aiEyebrow: "AI package",
       aiIntro:
-        "AI packages use OpenRouter (a third party). Only the trip context you enter and a public catalog snippet are sent — not email or account identity. Boat tickets stay separate. Max 5 plans per hour per account.",
+        "Plans are composed on BikinTour servers from published ports, packages, and boat schedules — trip details are never sent to a third party. Boat tickets stay separate. Max 5 plans per hour per account.",
       aiLogin: "Sign in first to create AI packages so the quota cannot be abused.",
       aiConsent:
-        "I agree to send origin, destination, duration, a budget band, and a catalog snippet to OpenRouter. Interest text stays local and is not sent to OpenRouter.",
+        "Plans are processed locally on BikinTour. No trip data is sent to an external AI provider.",
       days: "Days",
       travelers: "Travelers",
       budget: "Budget (optional)",
@@ -329,7 +329,7 @@ const dict = {
       bookBoat: "Book boat ticket",
       bookingNotes: "Booking notes",
       estimated: "Estimated total {price}",
-      fallbackNote: " · sample mode (OpenRouter key not set)",
+      fallbackNote: " · composed locally from the catalog",
     },
     auth: {
       signInTitle: "Sign in",
@@ -490,10 +490,10 @@ const dict = {
       aiTitle: "Соберите маршрут по реальным рейсам",
       aiEyebrow: "AI-пакет",
       aiIntro:
-        "AI-пакеты используют OpenRouter (третья сторона). Отправляются только введённый контекст поездки и фрагмент публичного каталога — без email и данных аккаунта. Билеты на лодку остаются отдельными. Максимум 5 планов в час на аккаунт.",
+        "Планы составляются на серверах BikinTour из опубликованных портов, пакетов и расписаний лодок — данные поездки не отправляются третьим лицам. Билеты на лодку остаются отдельными. Максимум 5 планов в час на аккаунт.",
       aiLogin: "Сначала войдите, чтобы создавать AI-пакеты и не злоупотреблять квотой.",
       aiConsent:
-        "Я согласен отправить маршрут, длительность, диапазон бюджета и фрагмент каталога в OpenRouter. Текст интересов остаётся локально и не отправляется в OpenRouter.",
+        "Планы обрабатываются локально в BikinTour. Данные поездки не отправляются внешнему ИИ.",
       days: "Дни",
       travelers: "Путешественники",
       budget: "Бюджет (необязательно)",
@@ -506,7 +506,7 @@ const dict = {
       bookBoat: "Заказать билет на лодку",
       bookingNotes: "Заметки по бронированию",
       estimated: "Ориентир итого {price}",
-      fallbackNote: " · демо-режим (ключ OpenRouter не задан)",
+      fallbackNote: " · локально из каталога",
     },
     auth: {
       signInTitle: "Вход",

@@ -118,16 +118,6 @@ export default async function AiTourPage({
               maxLength={120}
             />
           </div>
-          <label className="flex items-start gap-2 text-sm text-muted-foreground">
-            <input
-              type="checkbox"
-              name="openrouter_consent"
-              value="on"
-              required
-              className="mt-1"
-            />
-            <span>{p.aiConsent}</span>
-          </label>
           <Button type="submit" className="w-max bg-coral text-white hover:bg-coral/90">
             {p.createAi}
           </Button>

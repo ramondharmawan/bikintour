@@ -19,7 +19,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   const locale = await getLocale()
   const nonce = (await headers()).get("x-nonce") ?? undefined
   return (
-    <html lang={locale} className="h-full">
+    <html lang={locale} className="h-full" nonce={nonce}>
       <body
         className={`${sans.variable} ${display.variable} flex min-h-dvh flex-col bg-background text-foreground antialiased`}
         data-nonce={nonce || undefined}

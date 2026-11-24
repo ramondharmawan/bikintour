@@ -35,7 +35,7 @@ Verifikasi daftar akun dan undangan tim dikirim lewat Resend. Set `RESEND_API_KE
 
 ## Paket AI
 
-Halaman `/paket/ai` menyusun itinerary lewat OpenRouter, berpijak pada pelabuhan, paket katalog, dan jadwal boat yang terbit. Butuh akun masuk; maksimal 5 rencana per jam. Set `OPENROUTER_API_KEY` (opsional `OPENROUTER_MODEL`, default `openai/gpt-4o-mini`). Tanpa kunci, aplikasi memakai rencana contoh lokal.
+Halaman `/paket/ai` menyusun itinerary di server BikinTour dari pelabuhan, paket katalog, dan jadwal boat yang terbit — tanpa mengirim data trip ke pihak ketiga. Butuh akun masuk; maksimal 5 rencana per jam.
 
 ## Bahasa
 
@@ -48,7 +48,7 @@ Hosting Cursor Apps memakai subdomain `*.apps.grok.bot` dan **belum mendukung cu
 ### Deploy ke Vercel
 
 1. Import repo ini di [Vercel](https://vercel.com/new) (Framework: Next.js, root project).
-2. Set environment variables yang sama seperti lokal / Cursor: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `RESEND_API_KEY`, `RESEND_FROM_EMAIL`, `OPENROUTER_API_KEY`, dan `APP_BASE_URL=https://bikintour.com`.
+2. Set environment variables yang sama seperti lokal / Cursor: `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `RESEND_API_KEY`, `RESEND_FROM_EMAIL`, dan `APP_BASE_URL=https://bikintour.com`.
 3. Di Vercel → Project → Settings → Domains, tambahkan `bikintour.com` dan `www.bikintour.com`.
 4. Di registrar domain, ikuti record yang ditampilkan Vercel (biasanya apex A/ALIAS + `www` CNAME).
 5. Di Supabase → Authentication → URL Configuration, set Site URL `https://bikintour.com` dan tambahkan Redirect URL `https://bikintour.com/**`.

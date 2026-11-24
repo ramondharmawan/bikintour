@@ -168,21 +168,22 @@ export async function requestPasswordReset(formData: FormData) {
 
   try {
     const admin = createAdminClient()
-    const redirectTo = `${appBaseUrl()}/auth/callback?next=${encodeURIComponent("/atur-ulang-sandi")}`
     const { data, error } = await admin.auth.admin.generateLink({
       type: "recovery",
       email,
-      options: { redirectTo },
     })
-    const actionLink = data?.properties?.action_link
-    if (error || !actionLink) {
+    const hashedToken = data?.properties?.hashed_token
+    if (error || !hashedToken) {
       go("/lupa-sandi", undefined, genericOk)
+      return
     }
 
+    // Hanya tautan same-origin di email — bukan action_link host Supabase.
+    const resetLink = `${appBaseUrl()}/auth/callback?token_hash=${encodeURIComponent(hashedToken)}&type=recovery&next=${encodeURIComponent("/atur-ulang-sandi")}`
     const sent = await sendResendEmail({
       to: email,
       subject: `Atur ulang kata sandi ${brand.name}`,
-      html: passwordResetEmailHtml(actionLink),
+      html: passwordResetEmailHtml(resetLink),
     })
     if (!sent.ok) go("/lupa-sandi", "Pengiriman email gagal. Coba lagi nanti.")
   } catch {

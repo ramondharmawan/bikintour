@@ -30,11 +30,7 @@ export async function createAiTour(formData: FormData) {
   const budgetRaw = String(formData.get("budget_idr") || "").replace(/\D/g, "").slice(0, 12)
   const budgetIdr = budgetRaw ? Number(budgetRaw) : null
   const interests = String(formData.get("interests") || "").trim().slice(0, 120)
-  const consented = String(formData.get("openrouter_consent") || "") === "on"
 
-  if (!consented) {
-    go("/paket/ai", "Centang persetujuan pengiriman data trip ke OpenRouter terlebih dahulu.")
-  }
   if (!origin || !destination) go("/paket/ai", "Isi kota asal dan tujuan.")
   if (!Number.isFinite(days) || days < 1 || days > 14) go("/paket/ai", "Durasi harus 1–14 hari.")
   if (!Number.isFinite(travelers) || travelers < 1 || travelers > 20) {

@@ -43,7 +43,9 @@ export default async function AiTourDetailPage({ params }: { params: Promise<{ i
       <div>
         <p className="text-sm text-muted-foreground">
           {data.origin_city} → {data.destination_city} · {plan.duration_label}
-          {data.model === "fallback-local" ? " · mode contoh (belum ada kunci OpenRouter)" : null}
+          {data.model === "fallback-local" || data.model === "local-catalog"
+            ? " · disusun lokal dari katalog"
+            : null}
         </p>
         <h1 className="mt-2 font-display text-4xl md:text-5xl">{plan.title}</h1>
         <p className="mt-3 text-lg">{plan.summary}</p>
