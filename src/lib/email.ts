@@ -2,9 +2,30 @@ import { createHash, randomBytes } from "node:crypto"
 import { Resend } from "resend"
 import { brand } from "@/lib/brand"
 
+/** Asal untuk redirect. Di produksi, abaikan host internal proxy. */
+export function responseOrigin(requestOrigin: string) {
+  if (process.env.NODE_ENV !== "production") return requestOrigin
+  try {
+    const url = new URL(requestOrigin)
+    if (url.hostname === "bikintour.apps.grok.bot") return url.origin
+  } catch {
+    // pakai APP_BASE_URL
+  }
+  return appBaseUrl()
+}
+
 export function appBaseUrl() {
   const fallback = process.env.NODE_ENV === "production" ? "https://bikintour.apps.grok.bot" : "http://127.0.0.1:4317"
-  return (process.env.APP_BASE_URL || fallback).replace(/\/$/, "")
+  const raw = process.env.APP_BASE_URL
+  if (!raw) return fallback
+  try {
+    const url = new URL(raw)
+    const local = url.hostname === "localhost" || url.hostname.startsWith("127.")
+    if (process.env.NODE_ENV === "production" && local) return fallback
+    return url.origin
+  } catch {
+    return fallback
+  }
 }
 
 export function escapeHtml(value: string) {

@@ -11,8 +11,28 @@ const securityHeaders = [
   },
 ]
 
+function serverActionOrigins() {
+  const origins = new Set(["bikintour.apps.grok.bot", "localhost:4317", "127.0.0.1:4317"])
+  const base = process.env.APP_BASE_URL
+  if (base) {
+    try {
+      origins.add(new URL(base).host)
+    } catch {
+      // APP_BASE_URL tidak valid
+    }
+  }
+  return [...origins]
+}
+
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // Di belakang proxy, Origin publik tidak sama dengan Host internal.
+  // Tanpa ini Next menolak semua Server Action (lupa sandi, daftar, pesan tiket).
+  experimental: {
+    serverActions: {
+      allowedOrigins: serverActionOrigins(),
+    },
+  },
   async headers() {
     return [
       {

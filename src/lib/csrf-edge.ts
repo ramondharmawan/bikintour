@@ -16,6 +16,8 @@ export function csrfMatches(cookieToken: string | undefined, formToken: string |
   return cookieToken === formToken
 }
 
+const PUBLIC_APP_ORIGIN = "https://bikintour.apps.grok.bot"
+
 function addOrigin(allowed: Set<string>, value: string | null | undefined) {
   if (!value) return
   try {
@@ -26,35 +28,39 @@ function addOrigin(allowed: Set<string>, value: string | null | undefined) {
 }
 
 /**
- * Asal browser harus sama dengan asal yang pengguna buka.
- * Di hosting, request.url sering http internal sementara Origin browser https publik.
+ * Asal yang boleh mengirim formulir.
+ * Jangan pakai X-Forwarded-Host / X-Forwarded-Proto: proxy bisa meneruskan nilai dari klien.
+ * Di hosting, request.url sering http internal sementara Origin browser adalah situs publik.
  */
-export function sameOriginPost(request: Request) {
-  const url = new URL(request.url)
-  const allowed = new Set<string>([url.origin])
-  const nextUrl = (request as Request & { nextUrl?: URL }).nextUrl
-  if (nextUrl) allowed.add(nextUrl.origin)
-
-  const base = process.env.APP_BASE_URL
-  addOrigin(allowed, base)
-  for (const host of [url.hostname, "bikintour.apps.grok.bot"]) {
-    if (!host) continue
-    allowed.add(`https://${host}`)
-    if (host === "localhost" || host.startsWith("127.")) allowed.add(`http://${host}`)
+export function allowedFormOrigins() {
+  const allowed = new Set<string>([PUBLIC_APP_ORIGIN])
+  addOrigin(allowed, process.env.APP_BASE_URL)
+  if (process.env.NODE_ENV !== "production") {
+    allowed.add("http://127.0.0.1:4317")
+    allowed.add("http://localhost:4317")
   }
-  const headerHost = request.headers.get("host")?.split(",")[0]?.trim()
-  if (headerHost && !headerHost.includes("/")) {
-    addOrigin(allowed, `https://${headerHost}`)
-    if (headerHost.startsWith("localhost") || headerHost.startsWith("127.")) {
-      addOrigin(allowed, `http://${headerHost}`)
-    }
-  }
+  return allowed
+}
 
-  const candidate = request.headers.get("origin") || request.headers.get("referer")
+export function originAllowed(candidate: string | null | undefined, allowed = allowedFormOrigins()) {
   if (!candidate) return false
   try {
     return allowed.has(new URL(candidate).origin)
   } catch {
     return false
   }
+}
+
+export function sameOriginPost(request: Request) {
+  const allowed = allowedFormOrigins()
+  try {
+    allowed.add(new URL(request.url).origin)
+  } catch {
+    // request.url tidak valid
+  }
+  const nextUrl = (request as Request & { nextUrl?: URL }).nextUrl
+  if (nextUrl) allowed.add(nextUrl.origin)
+
+  const candidate = request.headers.get("origin") || request.headers.get("referer")
+  return originAllowed(candidate, allowed)
 }

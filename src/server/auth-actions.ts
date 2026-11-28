@@ -9,13 +9,12 @@ import {
   appBaseUrl,
   hashEmailToken,
   newEmailToken,
-  passwordResetEmailHtml,
   sendResendEmail,
   verificationEmailHtml,
 } from "@/lib/email"
 import { assertCsrfForm } from "@/lib/csrf"
-import { sealRecoveryToken } from "@/lib/recovery-seal"
 import { safePath } from "@/lib/session"
+import { deliverPasswordReset } from "@/server/password-reset"
 import { createAdminClient } from "@/lib/supabase/admin"
 import { createClient } from "@/lib/supabase/server"
 import {
@@ -172,34 +171,9 @@ export async function requestPasswordReset(formData: FormData) {
   const ipLimit = await enforceLoginRateLimit(email, ip)
   if (!ipLimit.ok) go("/lupa-sandi", ipLimit.error)
 
-  const genericOk =
-    "Jika email terdaftar, tautan atur ulang sudah dikirim. Cek kotak masuk dan folder spam."
-
-  try {
-    const admin = createAdminClient()
-    const { data, error } = await admin.auth.admin.generateLink({
-      type: "recovery",
-      email,
-    })
-    const hashedToken = data?.properties?.hashed_token
-    if (error || !hashedToken) {
-      go("/lupa-sandi", undefined, genericOk)
-      return
-    }
-
-    // Blob tersimpan di path — bukan query token_hash Supabase.
-    const sealed = sealRecoveryToken(hashedToken)
-    const resetLink = `${appBaseUrl()}/auth/pulihkan/${sealed}`
-    const sent = await sendResendEmail({
-      to: email,
-      subject: `Atur ulang kata sandi ${brand.name}`,
-      html: passwordResetEmailHtml(resetLink),
-    })
-    if (!sent.ok) go("/lupa-sandi", "Pengiriman email gagal. Coba lagi nanti.")
-  } catch {
-    go("/lupa-sandi", "Layanan atur ulang sementara tidak tersedia. Coba lagi nanti.")
-  }
-  go("/lupa-sandi", undefined, genericOk)
+  const result = await deliverPasswordReset(email)
+  if (result.error) go("/lupa-sandi", result.error)
+  go("/lupa-sandi", undefined, result.ok)
 }
 
 export async function updatePassword(formData: FormData) {

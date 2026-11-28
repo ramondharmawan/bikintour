@@ -1,7 +1,12 @@
 import { createServerClient } from "@supabase/ssr"
 import { NextResponse, type NextRequest } from "next/server"
+import { responseOrigin } from "@/lib/email"
 import { unsealRecoveryToken } from "@/lib/recovery-seal"
 import { supabaseEnv } from "@/lib/supabase/server"
+
+function publicOrigin(request: NextRequest) {
+  return responseOrigin(request.nextUrl.origin)
+}
 
 /**
  * Tukar blob recovery tersimpan di path (bukan query token_hash) menjadi sesi,
@@ -12,7 +17,7 @@ export async function GET(
   context: { params: Promise<{ token: string }> },
 ) {
   const { token } = await context.params
-  const origin = request.nextUrl.origin
+  const origin = publicOrigin(request)
   const hashedToken = unsealRecoveryToken(token)
   if (!hashedToken) {
     return NextResponse.redirect(
@@ -34,6 +39,11 @@ export async function GET(
   // Jangan biarkan Referer membawa sisa path recovery ke aset berikutnya.
   response.headers.set("Referrer-Policy", "no-referrer")
   const supabase = createServerClient(env.url, env.key, {
+    cookieOptions: {
+      path: "/",
+      sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
+    },
     cookies: {
       getAll() {
         return request.cookies.getAll()

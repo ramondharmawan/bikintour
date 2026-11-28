@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr"
 import { NextResponse, type NextRequest } from "next/server"
 import { csrfCookie, csrfMatches, sameOriginPost } from "@/lib/csrf-edge"
+import { responseOrigin } from "@/lib/email"
 import { safePath } from "@/lib/session"
 import { supabaseEnv } from "@/lib/supabase/server"
 import { clientIp, enforceLoginRateLimit } from "@/server/helpers"
@@ -17,7 +18,7 @@ function redirectWithCookies(
   cookiesToSet: CookieToSet[],
   error?: string,
 ) {
-  const origin = request.nextUrl.origin
+  const origin = responseOrigin(request.nextUrl.origin)
   const target = new URL(path, origin)
   if (error) target.searchParams.set("error", error.slice(0, 300))
   const response = NextResponse.redirect(target, 303)
@@ -68,6 +69,11 @@ export async function POST(request: NextRequest) {
 
   let pendingCookies: CookieToSet[] = []
   const supabase = createServerClient(env.url, env.key, {
+    cookieOptions: {
+      path: "/",
+      sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
+    },
     cookies: {
       getAll() {
         return request.cookies.getAll()
