@@ -1,4 +1,4 @@
-import Link from "next/link"
+import { PendingLink as Link } from "@/components/pending-link"
 import { Button } from "@/components/ui/button"
 import { getI18n } from "@/i18n/get-locale"
 import { rupiah } from "@/lib/format"

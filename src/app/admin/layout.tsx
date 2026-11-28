@@ -1,4 +1,4 @@
-import Link from "next/link"
+import { PendingLink as Link } from "@/components/pending-link"
 import { Button } from "@/components/ui/button"
 import { DashboardShell } from "@/components/dashboard-shell"
 import { adminLinks } from "@/components/nav"

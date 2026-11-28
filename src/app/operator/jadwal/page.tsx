@@ -1,4 +1,4 @@
-import Link from "next/link"
+import { PendingLink as Link } from "@/components/pending-link"
 import { Flash } from "@/components/flash"
 import { DepartureForm } from "@/components/catalog-forms"
 import { label, whenWita } from "@/lib/format"

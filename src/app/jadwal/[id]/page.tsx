@@ -1,4 +1,4 @@
-import Link from "next/link"
+import { PendingLink as Link } from "@/components/pending-link"
 import { notFound } from "next/navigation"
 import { BookingTripType } from "@/components/booking-trip-type"
 import { Flash } from "@/components/flash"

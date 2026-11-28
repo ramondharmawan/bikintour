@@ -97,8 +97,14 @@ function Button({
         })
       }}
     >
-      {busy ? <LoaderCircle className="animate-spin" aria-hidden /> : null}
-      {children}
+      {asChild ? (
+        children
+      ) : (
+        <>
+          {busy ? <LoaderCircle className="animate-spin" aria-hidden /> : null}
+          {children}
+        </>
+      )}
     </Comp>
   )
 }

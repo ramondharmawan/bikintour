@@ -1,4 +1,4 @@
-import Link from "next/link"
+import { PendingLink as Link } from "@/components/pending-link"
 import { t } from "@/i18n/dictionaries"
 import { getI18n } from "@/i18n/get-locale"
 import { brand } from "@/lib/brand"
@@ -19,7 +19,7 @@ export async function SiteFooter() {
           <p className="mt-2">{brand.supportEmail}</p>
           <p>{brand.supportPhone}</p>
           <p>{brand.hours}</p>
-          <a className="underline" href={`https://wa.me/${brand.whatsapp}`}>
+          <a className="underline active:opacity-70" href={`https://wa.me/${brand.whatsapp}`}>
             WhatsApp
           </a>
         </div>

@@ -1,4 +1,4 @@
-import Link from "next/link"
+import { PendingLink as Link } from "@/components/pending-link"
 import { Flash } from "@/components/flash"
 import { ScheduleSearchForm } from "@/components/schedule-search-form"
 import { t } from "@/i18n/dictionaries"
@@ -57,7 +57,7 @@ function TripCard({
   seatsLabel: string
 }) {
   return (
-    <a
+    <Link
       href={action.href}
       className="relative z-10 grid gap-3 rounded-2xl border bg-card p-4 transition hover:border-sea focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:grid-cols-[1.4fr_1fr_auto] md:items-center"
     >
@@ -83,7 +83,7 @@ function TripCard({
           {action.label}
         </span>
       </div>
-    </a>
+    </Link>
   )
 }
 
