@@ -1,4 +1,5 @@
 import Link from "next/link"
+import { Button } from "@/components/ui/button"
 import { DashboardShell } from "@/components/dashboard-shell"
 import { adminLinks } from "@/components/nav"
 import { requirePlatform } from "@/lib/session"
@@ -37,7 +38,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
               </option>
             ))}
           </select>
-          <button className="h-9 rounded-md border px-3">Buka dashboard operator</button>
+          <Button type="submit" variant="outline">Buka dashboard operator</Button>
           <Link href="/admin/operator" className="underline">
             Kelola dari sini
           </Link>

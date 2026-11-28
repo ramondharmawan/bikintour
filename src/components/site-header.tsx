@@ -62,9 +62,9 @@ export async function SiteHeader() {
               {user ? (
                 <form action={signOut}>
         <CsrfField />
-                  <button className="w-full rounded-lg px-2 py-2 text-left text-sm hover:bg-secondary" type="submit">
+                  <Button type="submit" variant="ghost" className="w-full justify-start rounded-lg px-2 py-2 text-left text-sm">
                     {dict.nav.signOut}
-                  </button>
+                  </Button>
                 </form>
               ) : (
                 <Link href="/masuk" className="rounded-lg px-2 py-2 text-sm hover:bg-secondary">

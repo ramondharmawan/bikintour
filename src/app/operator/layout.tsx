@@ -1,3 +1,4 @@
+import { Button } from "@/components/ui/button"
 import { DashboardShell } from "@/components/dashboard-shell"
 import { operatorLinks } from "@/components/nav"
 import { label } from "@/lib/format"
@@ -25,7 +26,7 @@ export default async function OperatorLayout({ children }: { children: React.Rea
             ))}
             {asPlatform ? <option value={operatorId}>{operatorId}</option> : null}
           </select>
-          <button className="h-9 rounded-md border px-3">Ganti</button>
+          <Button type="submit" variant="outline">Ganti</Button>
         </form>
       ) : null}
       {children}

@@ -1,7 +1,8 @@
 "use client"
 
 import { useRouter } from "next/navigation"
-import { useState, useTransition } from "react"
+import { useEffect, useState, useTransition } from "react"
+import { LoaderCircle } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 import { rupiah, whenWita } from "@/lib/format"
@@ -53,8 +54,13 @@ export function BookingTripType({
 }: Props) {
   const router = useRouter()
   const [pending, startTransition] = useTransition()
+  const [busyKey, setBusyKey] = useState<string | null>(null)
   const [jenis, setJenis] = useState<"sj" | "pp">(initialJenis)
   const [pulang, setPulang] = useState(initialReturnId)
+
+  useEffect(() => {
+    if (!pending) setBusyKey(null)
+  }, [pending])
 
   function refresh(nextJenis: "sj" | "pp", nextPulang: string) {
     const params = new URLSearchParams()
@@ -75,25 +81,33 @@ export function BookingTripType({
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
-            className={`rounded-md px-3 py-2 text-sm ${jenis === "sj" ? "bg-sea text-primary-foreground" : "border"}`}
+            aria-busy={busyKey === "sj" || undefined}
+            disabled={pending}
+            className={`inline-flex items-center gap-2 rounded-md px-3 py-2 text-sm active:scale-[0.98] disabled:opacity-70 ${jenis === "sj" ? "bg-sea text-primary-foreground" : "border"} ${busyKey === "sj" ? "cursor-wait" : ""}`}
             onClick={() => {
+              setBusyKey("sj")
               setJenis("sj")
               setPulang("")
               refresh("sj", "")
             }}
           >
+            {busyKey === "sj" ? <LoaderCircle className="size-4 animate-spin" aria-hidden /> : null}
             {labels.oneWay}
           </button>
           <button
             type="button"
-            className={`rounded-md px-3 py-2 text-sm ${jenis === "pp" ? "bg-sea text-primary-foreground" : "border"}`}
+            aria-busy={busyKey === "pp" || undefined}
+            disabled={pending}
+            className={`inline-flex items-center gap-2 rounded-md px-3 py-2 text-sm active:scale-[0.98] disabled:opacity-70 ${jenis === "pp" ? "bg-sea text-primary-foreground" : "border"} ${busyKey === "pp" ? "cursor-wait" : ""}`}
             onClick={() => {
+              setBusyKey("pp")
               setJenis("pp")
               const first = pulang || returns[0]?.id || ""
               setPulang(first)
               refresh("pp", first)
             }}
           >
+            {busyKey === "pp" ? <LoaderCircle className="size-4 animate-spin" aria-hidden /> : null}
             {labels.roundTrip}
           </button>
         </div>
@@ -131,7 +145,8 @@ export function BookingTripType({
           {labels.infant}
           <input className="mt-1 h-9 w-full rounded-md border px-2" type="number" min={0} name="bayi" defaultValue={infants} />
         </label>
-        <Button type="submit" variant="outline" className="col-span-3" disabled={pending}>
+        <Button type="submit" variant="outline" className="col-span-3" disabled={pending} aria-busy={pending || undefined}>
+          {pending ? <LoaderCircle className="animate-spin" aria-hidden /> : null}
           {labels.recalculate}
         </Button>
       </form>
