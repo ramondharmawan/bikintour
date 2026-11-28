@@ -1,10 +1,10 @@
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto"
 
 function sealKey() {
-  const secret =
-    process.env.SUPABASE_SERVICE_ROLE_KEY ||
-    process.env.APP_BASE_URL ||
-    "bikintour-dev-recovery"
+  const secret = process.env.SUPABASE_SERVICE_ROLE_KEY
+  if (!secret || secret.length < 32) {
+    throw new Error("SUPABASE_SERVICE_ROLE_KEY wajib untuk menyegel tautan atur ulang sandi.")
+  }
   return createHash("sha256").update(`bt-recovery-v1:${secret}`).digest()
 }
 

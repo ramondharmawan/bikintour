@@ -223,8 +223,9 @@ export async function updatePassword(formData: FormData) {
   go("/masuk", undefined, "Kata sandi diperbarui. Silakan masuk.")
 }
 
-export async function signOut(formData?: FormData) {
-  if (formData) await requireCsrf(formData, "/")
+export async function signOut(formData: FormData) {
+  if (!(formData instanceof FormData)) redirect("/")
+  await requireCsrf(formData, "/")
   const supabase = await createClient()
   await supabase.auth.signOut()
   redirect("/")

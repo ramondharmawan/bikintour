@@ -1,13 +1,4 @@
--- Seed pelabuhan & bootstrap admin (bukan lapisan keamanan)
--- Akun admin yang sudah ada tetap platform admin. Tidak ada password baru.
-insert into public.profiles (id, full_name)
-select id, 'Admin BikinTour' from auth.users where email = 'bikintour@gmail.com'
-on conflict (id) do nothing;
-
-insert into public.platform_roles (user_id, role)
-select id, 'platform_admin' from auth.users where email = 'bikintour@gmail.com'
-on conflict (user_id) do nothing;
-
+-- Seed katalog contoh. Tidak mengangkat peran platform dari email.
 select set_config('bikintour.skip_audit', 'on', true);
 
 insert into public.ports (name, city, province, code) values
