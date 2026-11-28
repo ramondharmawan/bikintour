@@ -3,7 +3,6 @@ import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { t } from "@/i18n/dictionaries"
 import { getI18n } from "@/i18n/get-locale"
-import { pricingModel } from "@/lib/brand"
 import { rupiah, whenWita } from "@/lib/format"
 import { createClient } from "@/lib/supabase/server"
 
@@ -145,26 +144,6 @@ export default async function HomePage() {
       </section>
 
       <section className="mx-auto max-w-6xl px-4 py-10">
-        <h2 className="font-display text-3xl">{dict.home.howMoney}</h2>
-        <div className="mt-3 grid gap-3 md:grid-cols-3">
-          <Card className="p-4 text-sm">
-            <p className="font-medium">{dict.home.basePrice}</p>
-            <p className="mt-1 text-muted-foreground">{pricingModel.commission}</p>
-          </Card>
-          <Card className="p-4 text-sm">
-            <p className="font-medium">{dict.home.serviceFee}</p>
-            <p className="mt-1 text-muted-foreground">{pricingModel.serviceFee}</p>
-          </Card>
-          <Card className="p-4 text-sm">
-            <p className="font-medium">{dict.home.operatorPayable}</p>
-            <p className="mt-1 text-muted-foreground">
-              {pricingModel.payable} {pricingModel.payout}
-            </p>
-          </Card>
-        </div>
-      </section>
-
-      <section className="mx-auto max-w-6xl px-4 pb-4">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <h2 className="font-display text-3xl">{dict.home.packages}</h2>
           <Link href="/paket/ai" className="text-sm underline">
