@@ -14,7 +14,6 @@ export async function SiteHeader() {
     { href: "/jadwal", label: dict.nav.schedule },
     { href: "/paket", label: dict.nav.packages },
     { href: "/paket/ai", label: dict.nav.aiPackages },
-    { href: "/daftar/mitra", label: dict.nav.partner },
   ]
   const accountLinks = [
     ...(user ? [{ href: "/akun", label: dict.nav.account }] : []),

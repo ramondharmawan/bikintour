@@ -25,8 +25,9 @@ export async function SiteFooter() {
         </div>
         <div className="text-sm text-primary-foreground/80">
           <p>{dict.footer.payout}</p>
-          <div className="mt-3 flex gap-3">
+          <div className="mt-3 flex flex-wrap gap-3">
             <Link href="/jadwal">{dict.footer.findTickets}</Link>
+            <Link href="/daftar/mitra">{dict.nav.partner}</Link>
             <Link href="/daftar/mitra">{dict.footer.registerOperator}</Link>
           </div>
         </div>
