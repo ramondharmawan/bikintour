@@ -63,8 +63,12 @@ export async function requireOperatorAccess(
   const { data: ctx, error } = await supabase.rpc("session_context")
   const session = ctx as SessionContext | null
   if (error || !session) go(safeBackPath, "Sesi tidak valid.")
-  if (session.platform_role) {
+  // Hanya platform_admin yang boleh bertindak lintas operator; staf tidak.
+  if (session.platform_role === "platform_admin") {
     return { supabase, user, ctx: session, asPlatform: true as const, membership: null }
+  }
+  if (session.platform_role) {
+    go(safeBackPath, "Hanya admin platform yang boleh membuka data operator.")
   }
   const membership =
     (session.memberships ?? []).find((item) => item.operator_id === operatorId) ?? null

@@ -82,10 +82,11 @@ export async function requireOperator() {
   const jar = await cookies()
   const requested = jar.get("bt_operator")?.value
   const fromMember = memberships.find((item) => item.operator_id === requested) ?? memberships[0]
-  const operatorId = fromMember?.operator_id ?? (session.ctx?.platform_role ? requested : undefined)
+  const asPlatformAdmin = session.ctx?.platform_role === "platform_admin"
+  const operatorId = fromMember?.operator_id ?? (asPlatformAdmin ? requested : undefined)
   if (!operatorId) redirect("/daftar/mitra")
   const membership = memberships.find((item) => item.operator_id === operatorId) ?? null
-  return { ...session, operatorId, membership, asPlatform: Boolean(session.ctx?.platform_role) && !membership }
+  return { ...session, operatorId, membership, asPlatform: asPlatformAdmin && !membership }
 }
 
 export function can(membership: Membership | null, permission: string, asPlatform: boolean) {
