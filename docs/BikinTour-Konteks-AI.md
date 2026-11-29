@@ -103,3 +103,7 @@ Tambahkan ringkasan terbaru di sini. Simpan ringkasan singkat dan hapus atau ars
 #### Identitas visual — 29 November 2026
 
 - Logo kapal dan ombak serta favicon tersedia di `public/brand/`; favicon ICO disediakan di `public/favicon.ico`. Komponen `src/components/brand-logo.tsx` menampilkan identitas di header dan footer.
+
+#### Revisi identitas visual
+
+- Logo dan favicon memakai burung kolibri dengan palet oranye, menggantikan simbol kapal. Versi SVG, favicon ICO, dan ikon Apple disimpan di `public/brand/` dan `public/favicon.ico`.
