@@ -16,7 +16,7 @@ export default async function AdminShop({ searchParams }: { searchParams: Promis
   const { supabase } = await requirePlatform()
   const { data, error } = await supabase
     .from("shop_products")
-    .select("id,slug,title,price_amount,currency,store_name,image_paths,is_referral,is_published")
+    .select("id,slug,title,price_amount,currency,store_name,image_paths,is_referral,is_published,sale_mode,stock")
     .order("created_at", { ascending: false })
 
   let editing: EditableProduct | null = null
@@ -27,6 +27,7 @@ export default async function AdminShop({ searchParams }: { searchParams: Promis
       price_amount: row.price_amount === null ? null : Number(row.price_amount), compare_at_amount: row.compare_at_amount === null ? null : Number(row.compare_at_amount),
       currency: row.currency, brand: row.brand ?? "", category: row.category ?? "", store_name: row.store_name ?? "", source_url: row.source_url,
       image_paths: row.image_paths ?? [], is_referral: row.is_referral, referral_url: row.referral_url ?? "", is_published: row.is_published, ai_model: row.ai_model ?? "",
+      sale_mode: row.sale_mode === "direct" ? "direct" : "external", stock: row.stock, shipping_flat_idr: row.shipping_flat_idr ?? 0,
     }
   }
 
@@ -47,7 +48,7 @@ export default async function AdminShop({ searchParams }: { searchParams: Promis
               {item.image_paths?.[0] ? <img src={shopImageUrl(item.image_paths[0])} alt={item.title} className="aspect-square w-full rounded-xl object-cover" /> : <div className="aspect-square w-full rounded-xl bg-secondary" />}
               <h3 className="font-medium">{item.title}</h3>
               <p className="text-sm">{formatPrice(item.price_amount, item.currency) ?? "Harga belum diisi"}</p>
-              <p className="text-xs text-muted-foreground">{item.is_published ? "Tayang" : "Draf"} · {item.is_referral ? "Referral" : "Non-referral"}{item.store_name ? ` · ${item.store_name}` : ""}</p>
+              <p className="text-xs text-muted-foreground">{item.is_published ? "Tayang" : "Draf"} · {item.sale_mode === "direct" ? `Jual langsung · stok ${item.stock ?? "∞"}` : item.is_referral ? "Referral" : "Non-referral"}{item.store_name ? ` · ${item.store_name}` : ""}</p>
               <div className="flex flex-wrap gap-2">
                 <Button variant="outline" size="sm" asChild><Link href={`/admin/shop?edit=${item.id}`}>Edit</Link></Button>
                 <form action={setProductVisibility}><CsrfField /><input type="hidden" name="id" value={item.id} /><input type="hidden" name="publish" value={item.is_published ? "no" : "yes"} /><Button variant="outline" size="sm" type="submit">{item.is_published ? "Jadikan draf" : "Terbitkan"}</Button></form>

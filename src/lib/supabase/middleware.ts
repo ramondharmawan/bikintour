@@ -15,7 +15,8 @@ function buildCsp(nonce: string) {
     "connect-src 'self' https://*.supabase.co wss://*.supabase.co",
     "frame-ancestors 'none'",
     "base-uri 'self'",
-    "form-action 'self'",
+    // Redirect checkout ke halaman persetujuan PayPal.
+    "form-action 'self' https://www.paypal.com https://www.sandbox.paypal.com",
   ].join("; ")
 }
 

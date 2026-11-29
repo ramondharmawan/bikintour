@@ -67,6 +67,14 @@ Langkah berikutnya:
 
 Tambahkan ringkasan terbaru di sini. Simpan ringkasan singkat dan hapus atau arsipkan informasi usang jika diperlukan.
 
+#### Checkout & pembayaran PayPal / transfer — 29 November 2026
+
+- Migrasi `20261129140000_checkout_payments.sql` (**belum diterapkan**, wajib setelah `shop_products`): `payment_settings` (kurs IDR/USD, rekening, toggle metode), `orders` (paket tour, tour AI, shop jual langsung), `checkout_payments`, bucket privat `payment-proofs`, kolom `sale_mode/stock/shipping_flat_idr` di `shop_products`, dan `expire_unpaid_bookings` versi baru (tidak mengedaluwarsakan tiket yang buktinya sedang diperiksa).
+- Keputusan pemilik: PayPal dalam USD dengan kurs dari admin; transfer manual tetap batas 30 menit untuk tiket boat (unggah bukti menahan kursi); DP 20% untuk paket/tour AI, sisa dilunasi setelah tour selesai; Shop eksternal tetap link, ditambah mode jual langsung dengan stok dan ongkir flat.
+- Fungsi: `create_order`, `start_checkout_payment`, `submit_transfer_proof`, `review_checkout_payment`, `admin_record_payment`, `admin_set_order_status`, `cancel_own_order` (authenticated, cek peran di dalam); `attach_paypal_order`, `settle_paypal_payment` (service_role); `apply_checkout_payment` internal. PayPal capture di `/api/paypal/return`; bila capture sukses tetapi pelunasan gagal, status `needs_review` untuk ditinjau/refund admin.
+- UI: form checkout di `/paket/[slug]`, `/paket/ai/[id]`, `/shop/[slug]`; panel bayar di `/akun/pesanan/[id]` dan `/akun/order/[id]`; admin `/admin/pembayaran`.
+- Diuji: migrasi baru + skenario keuangan pada Postgres lokal dengan stub skema (DP→pelunasan, PayPal nominal salah, idempotensi settle, akses lintas pelanggan, kedaluwarsa, stok, hak eksekusi). Migrasi lama di repo tidak bisa direplay dari nol (mis. `schema_02_bookings_finance_a.sql` terpotong). Belum diuji: PayPal sandbox nyata, unggah bukti ke Storage, dan migrasi di Supabase cloud.
+
 #### Shop produk eksternal + isi otomatis AI — 29 November 2026
 
 - Tabel `shop_products` (migrasi `20261129120000_shop_products.sql`, **belum diterapkan** ke Supabase) dengan RLS seperti blog; policy `content_media_select` dibuat ulang agar gambar produk tayang bisa dibaca publik.

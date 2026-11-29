@@ -1,5 +1,7 @@
 import { PendingLink as Link } from "@/components/pending-link"
 import { notFound } from "next/navigation"
+import { CheckoutGate } from "@/components/checkout-gate"
+import { Flash } from "@/components/flash"
 import { Button } from "@/components/ui/button"
 import { aiTourPlanSchema } from "@/lib/openrouter"
 import { rupiah, whenWita } from "@/lib/format"
@@ -7,8 +9,15 @@ import { requireUser } from "@/lib/session"
 
 export const dynamic = "force-dynamic"
 
-export default async function AiTourDetailPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function AiTourDetailPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>
+  searchParams: Promise<Record<string, string | undefined>>
+}) {
   const { id } = await params
+  const query = await searchParams
   const { supabase } = await requireUser(`/paket/ai/${id}`)
   const { data } = await supabase.from("ai_tour_plans").select("*").eq("id", id).maybeSingle()
   if (!data) notFound()
@@ -98,6 +107,16 @@ export default async function AiTourDetailPage({ params }: { params: Promise<{ i
           ))}
         </ul>
       </section>
+
+      <Flash error={query.error} ok={query.ok} />
+      {plan.estimated_total_idr > 0 ? (
+        <div className="space-y-2">
+          <CheckoutGate kind="ai_tour" refId={data.id} back={`/paket/ai/${data.id}`} unitPrice={plan.estimated_total_idr} fixedParticipants={data.travelers} />
+          <p className="text-xs text-muted-foreground">
+            Total mengikuti indikasi rencana untuk {data.travelers} peserta. Tim BikinTour mengonfirmasi jadwal dan kursi boat setelah pembayaran; tiket boat pada rencana tidak otomatis dipesan.
+          </p>
+        </div>
+      ) : null}
 
       <div className="flex flex-wrap gap-2">
         <Button asChild variant="outline">

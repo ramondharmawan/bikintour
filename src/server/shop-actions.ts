@@ -59,13 +59,20 @@ export async function saveProduct(form: FormData) {
 
   const title = text(form, "title", 160)
   const sourceUrl = httpUrl(text(form, "source_url", 2000))
-  const isReferral = form.get("is_referral") === "on"
+  const saleMode = form.get("sale_mode") === "direct" ? "direct" : "external"
+  const isReferral = saleMode === "external" && form.get("is_referral") === "on"
+  const stockRaw = text(form, "stock", 10)
+  const stock = stockRaw === "" ? null : Number(stockRaw)
+  const shippingFlat = Number(text(form, "shipping_flat_idr", 12) || 0)
   const referralUrl = httpUrl(text(form, "referral_url", 2000))
   const price = amount(text(form, "price_amount", 30))
   const compare = amount(text(form, "compare_at_amount", 30))
   const currency = text(form, "currency", 3).toUpperCase() || "IDR"
   if (!title) go(back, "Nama produk wajib diisi.")
-  if (!sourceUrl) go(back, "URL produk eksternal wajib diisi dan harus valid.")
+  if (sourceUrl === undefined || (saleMode === "external" && !sourceUrl)) go(back, "URL produk eksternal wajib diisi dan harus valid.")
+  if (saleMode === "direct" && (price === null || currency !== "IDR")) go(back, "Produk jual langsung wajib punya harga dalam IDR.")
+  if (stock !== null && (!Number.isInteger(stock) || stock < 0)) go(back, "Stok harus bilangan bulat ≥ 0.")
+  if (!Number.isInteger(shippingFlat) || shippingFlat < 0) go(back, "Ongkir harus bilangan bulat ≥ 0.")
   if (referralUrl === undefined || (isReferral && !referralUrl)) go(back, "Produk referral wajib punya tautan referral yang valid.")
   if (price === undefined || compare === undefined) go(back, "Harga harus berupa angka.")
   if (!/^[A-Z]{3}$/.test(currency)) go(back, "Kode mata uang harus 3 huruf, mis. IDR.")
@@ -98,6 +105,9 @@ export async function saveProduct(form: FormData) {
     store_name: text(form, "store_name", 80) || null,
     image_paths: [...kept, ...uploaded],
     source_url: sourceUrl,
+    sale_mode: saleMode,
+    stock: saleMode === "direct" ? stock : null,
+    shipping_flat_idr: saleMode === "direct" ? shippingFlat : 0,
     is_referral: isReferral,
     referral_url: isReferral ? referralUrl : null,
     is_published: form.get("is_published") === "on",

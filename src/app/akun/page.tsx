@@ -1,3 +1,4 @@
+import { orderKindLabel, orderStatusLabel } from "@/lib/checkout"
 import { PendingLink as Link } from "@/components/pending-link"
 import { Flash } from "@/components/flash"
 import { Button } from "@/components/ui/button"
@@ -29,8 +30,9 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
     created_at: string
     read_at: string | null
   }> = []
+  let orders: Array<{ id: string; code: string; kind: string; title: string; status: string; total_idr: number; paid_idr: number; created_at: string }> = []
   try {
-    const [profileRes, bookingRes, noteRes] = await Promise.all([
+    const [profileRes, bookingRes, noteRes, orderRes] = await Promise.all([
       supabase.from("profiles").select("full_name, phone").eq("id", user.id).maybeSingle(),
       supabase
         .from("bookings")
@@ -43,7 +45,13 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
         .eq("user_id", user.id)
         .order("created_at", { ascending: false })
         .limit(8),
+      supabase
+        .from("orders")
+        .select("id, code, kind, title, status, total_idr, paid_idr, created_at")
+        .eq("customer_id", user.id)
+        .order("created_at", { ascending: false }),
     ])
+    orders = orderRes.data ?? []
     profile = profileRes.data
     bookings = bookingRes.data ?? []
     notes = noteRes.data ?? []
@@ -61,13 +69,24 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
         <Button type="submit" className="md:col-span-2 w-max">Simpan profil</Button>
       </form>
       <section className="space-y-2">
-        <h2 className="font-display text-2xl">Pesanan</h2>
+        <h2 className="font-display text-2xl">Tiket boat</h2>
         {bookings.length === 0 ? <p className="text-sm text-muted-foreground">Belum ada pesanan. <Link className="underline" href="/jadwal">Cari jadwal</Link>.</p> : null}
         {bookings.map((booking) => (
           <Link key={booking.id} href={`/akun/pesanan/${booking.id}`} className="block rounded-2xl border bg-card p-4">
             <p className="font-medium">{booking.code}</p>
             <p className="text-sm">{label(booking.status)} · pembayaran {label(booking.payment_status)} · {rupiah(booking.total_idr)}</p>
             <p className="text-xs text-muted-foreground">{whenWita(booking.created_at)}</p>
+          </Link>
+        ))}
+      </section>
+      <section className="space-y-2">
+        <h2 className="font-display text-2xl">Pesanan tour &amp; shop</h2>
+        {orders.length === 0 ? <p className="text-sm text-muted-foreground">Belum ada pesanan tour atau produk.</p> : null}
+        {orders.map((order) => (
+          <Link key={order.id} href={`/akun/order/${order.id}`} className="block rounded-2xl border bg-card p-4">
+            <p className="font-medium">{order.title}</p>
+            <p className="text-sm">{orderKindLabel[order.kind]} · {order.code} · {orderStatusLabel[order.status] ?? order.status} · {rupiah(order.total_idr)}{order.paid_idr > 0 && order.paid_idr < order.total_idr ? ` (dibayar ${rupiah(order.paid_idr)})` : ""}</p>
+            <p className="text-xs text-muted-foreground">{whenWita(order.created_at)}</p>
           </Link>
         ))}
       </section>

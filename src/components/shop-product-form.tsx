@@ -15,6 +15,9 @@ export type EditableProduct = Omit<ProductDraft, "image_urls"> & {
   referral_url: string
   is_published: boolean
   ai_model: string
+  sale_mode: "external" | "direct"
+  stock: number | null
+  shipping_flat_idr: number
 }
 
 const empty: Omit<ProductDraft, "image_urls"> = {
@@ -30,6 +33,7 @@ function SubmitButton({ editing }: { editing: boolean }) {
 export function ShopProductForm({ csrf, product }: { csrf: React.ReactNode; product?: EditableProduct | null }) {
   const formRef = useRef<HTMLFormElement>(null)
   const [fields, setFields] = useState({ ...empty, ...product, highlights: (product?.highlights ?? []).join("\n") })
+  const [saleMode, setSaleMode] = useState<"external" | "direct">(product?.sale_mode ?? "external")
   const [isReferral, setIsReferral] = useState(product?.is_referral ?? false)
   const [referralUrl, setReferralUrl] = useState(product?.referral_url ?? "")
   const [kept, setKept] = useState<string[]>(product?.image_paths ?? [])
@@ -116,12 +120,23 @@ export function ShopProductForm({ csrf, product }: { csrf: React.ReactNode; prod
         <label className="grid gap-1 text-sm">Nama toko / marketplace<Input name="store_name" maxLength={80} value={fields.store_name} onChange={set("store_name")} placeholder="mis. Tokopedia" /></label>
         <label className="grid gap-1 text-sm">Merek<Input name="brand" maxLength={80} value={fields.brand} onChange={set("brand")} /></label>
         <label className="grid gap-1 text-sm">Kategori<Input name="category" maxLength={80} value={fields.category} onChange={set("category")} /></label>
-        <label className="grid gap-1 text-sm md:col-span-2">URL produk eksternal<Input name="source_url" type="url" required value={fields.source_url} onChange={set("source_url")} placeholder="https://..." /><span className="text-muted-foreground">Tombol beli mengarah ke sini untuk produk non-referral.</span></label>
+        <label className="grid gap-1 text-sm md:col-span-2">URL produk eksternal{saleMode === "direct" ? " (opsional, sebagai referensi)" : ""}<Input name="source_url" type="url" required={saleMode === "external"} value={fields.source_url} onChange={set("source_url")} placeholder="https://..." />{saleMode === "external" && <span className="text-muted-foreground">Tombol beli mengarah ke sini untuk produk non-referral.</span>}</label>
       </div>
 
       <section className="grid gap-3 rounded-xl border p-4">
-        <label className="flex items-center gap-2 text-sm font-medium"><input type="checkbox" name="is_referral" checked={isReferral} onChange={(e) => setIsReferral(e.target.checked)} /> Produk referral / afiliasi</label>
-        {isReferral && <label className="grid gap-1 text-sm">Link referral<Input name="referral_url" type="url" required value={referralUrl} onChange={(e) => setReferralUrl(e.target.value)} placeholder="https://link-afiliasi-anda..." /><span className="text-muted-foreground">Tombol beli memakai link ini dan halaman produk menampilkan label afiliasi.</span></label>}
+        <p className="text-sm font-medium">Cara menjual</p>
+        <div className="flex flex-wrap gap-4 text-sm">
+          <label className="flex items-center gap-2"><input type="radio" name="sale_mode" value="external" checked={saleMode === "external"} onChange={() => setSaleMode("external")} /> Link ke website eksternal</label>
+          <label className="flex items-center gap-2"><input type="radio" name="sale_mode" value="direct" checked={saleMode === "direct"} onChange={() => { setSaleMode("direct"); setIsReferral(false) }} /> Jual langsung di BikinTour (checkout PayPal/transfer)</label>
+        </div>
+        {saleMode === "external" ? <>
+          <label className="flex items-center gap-2 text-sm font-medium"><input type="checkbox" name="is_referral" checked={isReferral} onChange={(e) => setIsReferral(e.target.checked)} /> Produk referral / afiliasi</label>
+          {isReferral && <label className="grid gap-1 text-sm">Link referral<Input name="referral_url" type="url" required value={referralUrl} onChange={(e) => setReferralUrl(e.target.value)} placeholder="https://link-afiliasi-anda..." /><span className="text-muted-foreground">Tombol beli memakai link ini dan halaman produk menampilkan label afiliasi.</span></label>}
+        </> : <div className="grid gap-3 sm:grid-cols-2">
+          <label className="grid gap-1 text-sm">Stok (kosongkan = tidak dibatasi)<Input name="stock" type="number" min={0} defaultValue={product?.stock ?? ""} /></label>
+          <label className="grid gap-1 text-sm">Ongkir flat per pesanan (IDR)<Input name="shipping_flat_idr" type="number" min={0} defaultValue={product?.shipping_flat_idr ?? 0} /></label>
+          <p className="text-xs text-muted-foreground sm:col-span-2">Produk jual langsung wajib memakai harga dalam IDR.</p>
+        </div>}
       </section>
 
       <section className="grid gap-3">

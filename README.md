@@ -59,7 +59,14 @@ Link preview Cursor (`bikintour.apps.grok.bot`) tetap bisa dipakai untuk uji cep
 
 ## Pembayaran dan pencairan
 
-Pembayaran pelanggan dicatat manual oleh admin platform (`platform_manual`). Tidak ada tombol simulasi lunas untuk pelanggan, dan tidak ada payment gateway. Operator tidak dapat menandai pembayaran pelanggan menjadi lunas.
+Pelanggan membayar lewat **PayPal** atau **transfer bank manual** untuk tiket boat, paket tour, tour AI, dan produk shop "jual langsung" (migrasi `checkout_payments`). Nominal tagihan dihitung di database (`start_checkout_payment`), bukan dari browser.
+
+- PayPal tidak mendukung IDR, jadi tagihan dikonversi ke USD dengan kurs yang diatur admin di `/admin/pembayaran`; kurs disimpan sebagai snapshot per pembayaran. Capture dilakukan di server (`/api/paypal/return`) dan nominal USD dicocokkan sebelum pesanan ditandai lunas. Set `PAYPAL_CLIENT_ID`, `PAYPAL_CLIENT_SECRET`, `PAYPAL_ENV` (`sandbox`/`live`).
+- Transfer: pelanggan mengunggah bukti (bucket privat `payment-proofs`), admin menyetujui atau menolak. Tiket boat yang buktinya sedang diperiksa tidak kedaluwarsa.
+- Paket tour dan tour AI: pilih bayar penuh atau DP 20% (dibulatkan ke atas); sisa dilunasi setelah tour selesai, online atau dicatat admin (tunai/transfer).
+- Harga paket = `price_idr` × peserta. Tour AI = indikasi total rencana untuk jumlah peserta di rencana; kursi boat di rencana tidak otomatis dipesan.
+
+Operator tidak dapat menandai pembayaran pelanggan menjadi lunas.
 
 Pencairan ke operator dicatat manual. Status “sudah dibayar” hanya muncul setelah admin mengisi referensi transfer. Tidak ada payout otomatis. Satu item pesanan hanya boleh masuk satu settlement. Refund setelah cair menjadi penyesuaian negatif.
 
