@@ -1,12 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 550 128" role="img" aria-labelledby="title">
   <title id="title">BikinTour</title>
-  <rect width="128" height="128" rx="36" fill="#ef7138"/>
-  <path d="M57 70C34 69 22 55 24 30c13 4 28 12 38 27 3 5 3 9-5 13Z" fill="#ffce8d"/>
-  <path d="M63 65C50 49 49 31 57 18c12 12 18 26 17 40Z" fill="#fff4dc"/>
-  <path d="M47 79c-10 3-18 10-22 20 12-5 19-4 27-2l8-15Z" fill="#ffd7a2"/>
-  <path d="M41 75c13-14 25-20 41-19 10 0 19 5 22 13-8-2-14 1-20 7-12 12-26 20-43 19 7-5 10-10 10-14-4 0-7-2-10-6Z" fill="#fff9ec"/>
-  <path d="M98 64 121 56l-18 14Z" fill="#183e4b"/>
-  <circle cx="92" cy="65" r="3.5" fill="#183e4b"/>
-  <path d="M34 106c13-5 27-5 40 0" fill="none" stroke="#ffbd73" stroke-width="5" stroke-linecap="round"/>
-  <text x="150" y="91" font-family="Georgia,serif" font-size="78" font-weight="700" letter-spacing="-3" fill="#183e4b">Bikin<tspan fill="#ef7138">Tour</tspan></text>
+  <rect width="128" height="128" rx="36" fill="#123d50"/>
+  <path d="M57 70C34 69 22 55 24 30c13 4 28 12 38 27 3 5 3 9-5 13Z" fill="#ffb360"/>
+  <path d="M63 65C50 49 49 31 57 18c12 12 18 26 17 40Z" fill="#ff8b40"/>
+  <path d="M47 79c-10 3-18 10-22 20 12-5 19-4 27-2l8-15Z" fill="#ffae55"/>
+  <path d="M41 75c13-14 25-20 41-19 10 0 19 5 22 13-8-2-14 1-20 7-12 12-26 20-43 19 7-5 10-10 10-14-4 0-7-2-10-6Z" fill="#f47732"/>
+  <path d="M98 64 121 56l-18 14Z" fill="#fff9ed"/>
+  <circle cx="92" cy="65" r="3.5" fill="#fff9ed"/>
+  <circle cx="92.5" cy="65" r="1.8" fill="#123d50"/>
+  <path d="M34 106c13-5 27-5 40 0" fill="none" stroke="#76d9c7" stroke-width="5" stroke-linecap="round"/>
+  <text x="150" y="91" font-family="Georgia,serif" font-size="78" font-weight="700" letter-spacing="-3" fill="#123d50">Bikin<tspan fill="#ef7138">Tour</tspan></text>
 </svg>
