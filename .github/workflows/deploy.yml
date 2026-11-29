@@ -1,0 +1,30 @@
+name: Deploy ke Contabo
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Tarik kode dan mulai ulang layanan
+        uses: appleboy/ssh-action@v1.2.2
+        with:
+          host: ${{ secrets.CONTABO_HOST }}
+          username: ${{ secrets.CONTABO_USER }}
+          key: ${{ secrets.CONTABO_SSH_KEY }}
+          script_stop: true
+          command_timeout: 20m
+          script: |
+            set -euo pipefail
+            cd /opt/bikintour
+            git fetch origin main
+            git reset --hard origin/main
+            npm ci
+            npm run build
+            chown -R bikintour:bikintour /opt/bikintour
+            chmod 600 /opt/bikintour/.env
+            systemctl restart bikintour
+            systemctl is-active bikintour
