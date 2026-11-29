@@ -19,8 +19,8 @@ jobs:
           script: |
             set -euo pipefail
             cd /opt/bikintour
-            git fetch origin main
-            git reset --hard origin/main
+            git -c safe.directory=/opt/bikintour fetch origin main
+            git -c safe.directory=/opt/bikintour reset --hard origin/main
             npm ci
             npm run build
             chown -R bikintour:bikintour /opt/bikintour
