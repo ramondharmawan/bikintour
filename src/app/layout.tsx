@@ -13,6 +13,7 @@ const display = Fraunces({ subsets: ["latin"], variable: "--font-fraunces" })
 export const metadata: Metadata = {
   title: { default: brand.name, template: `%s · ${brand.name}` },
   description: brand.description,
+  icons: { icon: [{ url: "/brand/favicon.svg", type: "image/svg+xml" }, { url: "/favicon.ico", sizes: "any" }], apple: "/brand/apple-touch-icon.png" },
 }
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

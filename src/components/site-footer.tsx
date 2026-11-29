@@ -2,6 +2,7 @@ import { PendingLink as Link } from "@/components/pending-link"
 import { t } from "@/i18n/dictionaries"
 import { getI18n } from "@/i18n/get-locale"
 import { brand } from "@/lib/brand"
+import { BrandLogo } from "@/components/brand-logo"
 
 export async function SiteFooter() {
   const { dict } = await getI18n()
@@ -9,7 +10,7 @@ export async function SiteFooter() {
     <footer className="mt-16 border-t border-border bg-sea text-primary-foreground pb-[env(safe-area-inset-bottom)]">
       <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 md:grid-cols-3">
         <div>
-          <p className="font-display text-3xl">{brand.name}</p>
+          <Link href="/" aria-label="BikinTour — beranda"><BrandLogo inverse /></Link>
           <p className="mt-2 max-w-sm text-sm text-primary-foreground/80">
             {dict.footer.tagline}. {t(dict.footer.basedIn, { city: brand.city })}
           </p>

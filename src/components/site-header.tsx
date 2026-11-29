@@ -2,7 +2,7 @@ import { PendingLink as Link } from "@/components/pending-link"
 import { LanguageSwitcher } from "@/components/language-switcher"
 import { Button } from "@/components/ui/button"
 import { getI18n } from "@/i18n/get-locale"
-import { brand } from "@/lib/brand"
+import { BrandLogo } from "@/components/brand-logo"
 import { getSession } from "@/lib/session"
 import { signOut } from "@/server/auth-actions"
 import { CsrfField } from "@/components/csrf-field"
@@ -25,8 +25,8 @@ export async function SiteHeader() {
   return (
     <header className="sticky top-0 z-30 border-b border-border/80 bg-background/90 backdrop-blur">
       <div className="mx-auto flex max-w-6xl items-center gap-4 px-4 py-3">
-        <Link href="/" className="font-display text-2xl leading-none tracking-tight text-sea">
-          {brand.name}
+        <Link href="/" aria-label="BikinTour — beranda" className="shrink-0">
+          <BrandLogo />
         </Link>
         <nav className="hidden items-center gap-4 text-sm md:flex">
           {publicLinks.map((link) => (
