@@ -1,53 +1,48 @@
 "use client"
 
-import { LoaderCircle } from "lucide-react"
+import { ChevronDown, LoaderCircle } from "lucide-react"
 import { usePathname } from "next/navigation"
 import { useEffect, useState } from "react"
 import { localeLabels, locales, type Locale } from "@/i18n/config"
 
 export function LanguageSwitcher({ locale, compact = false }: { locale: Locale; compact?: boolean }) {
   const pathname = usePathname() || "/"
-  const [busy, setBusy] = useState<Locale | null>(null)
+  const [busy, setBusy] = useState(false)
 
   useEffect(() => {
-    const clear = () => setBusy(null)
+    const clear = () => setBusy(false)
     window.addEventListener("pageshow", clear)
     return () => window.removeEventListener("pageshow", clear)
   }, [])
 
   return (
-    <div
-      role="group"
-      aria-label="Language"
-      className={`relative z-50 inline-flex items-center rounded-md border bg-background p-0.5 ${compact ? "w-full" : ""}`}
-    >
-      {locales.map((item) => {
-        const active = item === locale
-        const href = `/api/locale?lang=${item}&next=${encodeURIComponent(pathname)}`
-        return (
-          <a
-            key={item}
-            href={href}
-            aria-current={active ? "true" : undefined}
-            aria-busy={busy === item || undefined}
-            aria-label={localeLabels[item]}
-            onClick={(event) => {
-              if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return
-              setBusy(item)
-            }}
-            className={`inline-flex items-center justify-center gap-1 rounded-sm px-2.5 py-1.5 text-xs font-medium transition-colors active:scale-[0.98] ${
-              compact ? "flex-1 text-center" : ""
-            } ${busy === item ? "cursor-wait opacity-70" : ""} ${
-              active
-                ? "bg-sea text-primary-foreground"
-                : "text-muted-foreground hover:bg-secondary hover:text-foreground"
-            }`}
-          >
-            {busy === item ? <LoaderCircle className="size-3 animate-spin" aria-hidden /> : null}
-            {item.toUpperCase()}
-          </a>
-        )
-      })}
-    </div>
+    <label className={`relative inline-flex items-center ${compact ? "w-full" : ""}`}>
+      <span className="sr-only">Language</span>
+      <select
+        value={locale}
+        disabled={busy}
+        aria-label="Language"
+        onChange={(event) => {
+          const next = event.target.value
+          if (!locales.includes(next as Locale) || next === locale) return
+          setBusy(true)
+          window.location.assign(`/api/locale?lang=${next}&next=${encodeURIComponent(pathname)}`)
+        }}
+        className={`h-9 appearance-none rounded-md border bg-background py-1.5 pl-3 pr-8 text-xs font-medium ${
+          compact ? "w-full" : ""
+        } ${busy ? "cursor-wait opacity-70" : "cursor-pointer"}`}
+      >
+        {locales.map((item) => (
+          <option key={item} value={item}>
+            {localeLabels[item]}
+          </option>
+        ))}
+      </select>
+      {busy ? (
+        <LoaderCircle className="pointer-events-none absolute right-2 size-3.5 animate-spin text-muted-foreground" aria-hidden />
+      ) : (
+        <ChevronDown className="pointer-events-none absolute right-2 size-3.5 text-muted-foreground" aria-hidden />
+      )}
+    </label>
   )
 }
