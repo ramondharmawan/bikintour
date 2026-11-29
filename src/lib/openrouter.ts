@@ -1,4 +1,5 @@
 import { z } from "zod"
+import { buildAiOffer, offerPlan, textMentionsDropped, type BuiltOffer } from "@/lib/ai-offer"
 
 export const aiTourPlanSchema = z.object({
   title: z.string().min(3).max(120),
@@ -44,84 +45,18 @@ export type OpenRouterTripContext = {
   }>
 }
 
-function mockPlan(input: OpenRouterTripContext): AiTourPlan {
-  const sample = input.departures[0]
-  const days = Array.from({ length: input.days }, (_, index) => {
-    const day = index + 1
-    if (day === 1) {
-      return {
-        day,
-        title: `Berangkat dari ${input.origin}`,
-        activities: [
-          `Kumpul di pelabuhan ${input.origin} 45 menit sebelum jadwal.`,
-          "Cek tiket digital dan identitas penumpang.",
-          sample
-            ? `Pertimbangkan ${sample.brand_name} ${sample.boat_name} ke ${sample.destination_city}.`
-            : "Pilih keberangkatan terbit di katalog BikinTour.",
-        ],
-        boat_tip: "Kuota dikunci saat pesanan dibuat; bayar sebelum kedaluwarsa 30 menit.",
-        suggested_departure_id: sample?.id ?? null,
-      }
-    }
-    if (day === input.days) {
-      return {
-        day,
-        title: `Pulang atau lanjut dari ${input.destination}`,
-        activities: [
-          `Waktu bebas di ${input.destination}.`,
-          "Pesan tiket balik lebih awal jika weekend.",
-          "Simpan kode tiket untuk check-in di dermaga.",
-        ],
-        boat_tip: null,
-        suggested_departure_id: null,
-      }
-    }
-    return {
-      day,
-      title: `Eksplor ${input.destination} · hari ${day}`,
-      activities: [
-        input.interests || "Pantai, snorkeling ringan, atau desa pesisir.",
-        "Jaga buffer waktu ke pelabuhan jika ada cuaca buruk.",
-        "Makan siang lokal dekat dermaga.",
-      ],
-      boat_tip: null,
-      suggested_departure_id: null,
-    }
-  })
-
-  const boatEstimate = (sample?.adult_price_idr ?? 150000) * input.travelers
-  const landEstimate = Math.max(200000, Math.round((input.budgetIdr ?? 2_000_000) * 0.35))
-  return {
-    title: `${input.days} hari ${input.origin} → ${input.destination}`,
-    summary: `Rencana disusun lokal dari katalog pelabuhan, paket, dan jadwal boat yang terbit — tanpa mengirim data trip ke pihak ketiga.`,
-    duration_label: `${input.days} hari`,
-    estimated_total_idr: boatEstimate + landEstimate,
-    highlights: [
-      `Fokus ${input.origin} ke ${input.destination}`,
-      `${input.travelers} penumpang`,
-      input.interests || "Ritme santai antar pulau",
-      "Tiket boat dipesan terpisah dari jadwal terbit",
-    ].slice(0, 4),
-    days,
-    booking_notes: [
-      "Ini bukan voucher. Tiket boat tetap dipesan dari jadwal yang terbit.",
-      "Harga indikasi belum termasuk biaya layanan platform di checkout.",
-      "Rencana dihasilkan di server BikinTour dari data katalog publik.",
-    ],
-  }
-}
-
 const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
 
-const PLAN_INSTRUCTIONS = `Kamu menyusun rencana perjalanan laut untuk BikinTour.
+const PLAN_INSTRUCTIONS = `Kamu menulis rencana perjalanan untuk BikinTour dari keputusan yang sudah dihitung.
 Balas hanya satu objek JSON, tanpa markdown.
 Gunakan bahasa Indonesia.
 Aturan:
-- days panjangnya persis sesuai field days pada permintaan.
-- suggested_departure_id hanya uuid dari daftar departures, atau null. Jangan mengarang jadwal.
-- estimated_total_idr bilangan bulat rupiah, sebagai indikasi, bukan tagihan.
+- Kegiatan hanya di allowed_places. Jangan masukkan dropped_places ke judul, ringkasan, highlight, atau kegiatan.
+- days panjangnya persis sesuai permintaan.
+- suggested_departure_id hanya uuid dari departures, atau null.
+- estimated_total_idr harus persis total_idr. Jangan menghitung harga sendiri.
 - highlights 2 sampai 6 butir. booking_notes 1 sampai 5 butir.
-- Ini bukan voucher. Tiket boat tetap dipesan terpisah.`
+- Ini bukan voucher.`
 
 function scopedTrip(input: OpenRouterTripContext): OpenRouterTripContext {
   const allowedCities = new Set(input.ports.map((port) => port.city))
@@ -202,7 +137,31 @@ function acceptPlan(value: unknown, input: OpenRouterTripContext): AiTourPlan | 
   }
 }
 
-async function completePlan(key: string, model: string, trip: OpenRouterTripContext, jsonMode: boolean) {
+function applyOffer(plan: AiTourPlan, offer: BuiltOffer): AiTourPlan {
+  const notes = [offer.priceNote, ...offer.dropped.map((item) => item.reason), ...plan.booking_notes]
+  const unique: string[] = []
+  for (const note of notes) {
+    const text = note.trim().slice(0, 200)
+    if (text.length < 2 || unique.includes(text)) continue
+    unique.push(text)
+    if (unique.length === 5) break
+  }
+  return {
+    ...plan,
+    estimated_total_idr: offer.totalIdr,
+    booking_notes: unique.length ? unique : ["Ini bukan voucher."],
+  }
+}
+
+async function completePlan(
+  key: string,
+  model: string,
+  trip: OpenRouterTripContext,
+  offer: BuiltOffer,
+  jsonMode: boolean,
+  remind: boolean,
+) {
+  const allowedIds = new Set(offer.departures.map((row) => row.id))
   const response = await fetch(OPENROUTER_URL, {
     method: "POST",
     signal: AbortSignal.timeout(25_000),
@@ -214,10 +173,28 @@ async function completePlan(key: string, model: string, trip: OpenRouterTripCont
     },
     body: JSON.stringify({
       model,
-      temperature: 0.4,
+      temperature: 0.3,
       messages: [
-        { role: "system", content: PLAN_INSTRUCTIONS },
-        { role: "user", content: JSON.stringify(trip) },
+        {
+          role: "system",
+          content: remind
+            ? `${PLAN_INSTRUCTIONS}\nJangan sebut tempat ini sama sekali kecuali di booking_notes: ${offer.dropped.map((item) => item.name).join(", ")}.`
+            : PLAN_INSTRUCTIONS,
+        },
+        {
+          role: "user",
+          content: JSON.stringify({
+            origin: trip.origin,
+            destination: trip.destination,
+            days: trip.days,
+            travelers: trip.travelers,
+            interests: trip.interests,
+            allowed_places: offer.kept.map((place) => place.name),
+            dropped_places: offer.dropped,
+            total_idr: offer.totalIdr,
+            departures: offer.departures,
+          }),
+        },
       ],
       ...(jsonMode ? { response_format: { type: "json_object" } } : {}),
     }),
@@ -227,19 +204,22 @@ async function completePlan(key: string, model: string, trip: OpenRouterTripCont
     model?: unknown
     choices?: Array<{ message?: { content?: unknown } }>
   }
-  const plan = acceptPlan(parseModelJson(messageText(body.choices?.[0]?.message?.content)), trip)
-  if (!plan) return null
+  const draft = acceptPlan(parseModelJson(messageText(body.choices?.[0]?.message?.content)), {
+    ...trip,
+    departures: trip.departures.filter((row) => allowedIds.has(row.id)),
+  })
+  if (!draft || textMentionsDropped(draft, offer.dropped)) return null
   const reported = typeof body.model === "string" && body.model.trim() ? body.model.trim() : model
-  return { plan, model: reported.slice(0, 200) }
+  return { plan: applyOffer(draft, offer), model: reported.slice(0, 200) }
 }
 
-async function requestOpenRouter(trip: OpenRouterTripContext) {
+async function requestOpenRouter(trip: OpenRouterTripContext, offer: BuiltOffer) {
   const key = process.env.OPENROUTER_API_KEY?.trim()
   const model = process.env.OPENROUTER_MODEL?.trim() || "openrouter/auto"
   if (!key) return null
-  const structured = await completePlan(key, model, trip, true)
+  const structured = await completePlan(key, model, trip, offer, true, false)
   if (structured) return structured
-  return completePlan(key, model, trip, false)
+  return completePlan(key, model, trip, offer, false, true)
 }
 
 /**
@@ -252,11 +232,13 @@ export async function generateAiTourPlan(input: OpenRouterTripContext): Promise<
   usedFallback: boolean
 }> {
   const trip = scopedTrip(input)
+  const offer = buildAiOffer(trip)
   try {
-    const remote = await requestOpenRouter(trip)
+    const remote = await requestOpenRouter(trip, offer)
     if (remote) return { ...remote, usedFallback: false }
   } catch {
-    // Jaringan, batas waktu, atau JSON rusak: tetap beri rencana lokal.
+    // Jaringan atau batas waktu: tetap beri rute yang sudah dihitung.
   }
-  return { plan: mockPlan(trip), model: "local-catalog", usedFallback: true }
+  const local = aiTourPlanSchema.parse(offerPlan(trip, offer))
+  return { plan: local, model: "local-catalog", usedFallback: true }
 }

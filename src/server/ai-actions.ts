@@ -31,7 +31,7 @@ export async function createAiTour(formData: FormData) {
   const travelers = Number(formData.get("travelers") || 0)
   const budgetRaw = String(formData.get("budget_idr") || "").replace(/\D/g, "").slice(0, 12)
   const budgetIdr = budgetRaw ? Number(budgetRaw) : null
-  const interests = String(formData.get("interests") || "").trim().slice(0, 120)
+  const interests = String(formData.get("interests") || "").trim().slice(0, 240)
 
   if (!origin || !destination) go("/paket/ai", "Isi kota asal dan tujuan.")
   if (!Number.isFinite(days) || days < 1 || days > 14) go("/paket/ai", "Durasi harus 1–14 hari.")
@@ -71,7 +71,7 @@ export async function createAiTour(formData: FormData) {
       .select("title, summary, price_idr, duration_label")
       .eq("is_published", true)
       .order("title")
-      .limit(4),
+      .limit(40),
     supabase
       .from("public_departures")
       .select("id, origin_city, destination_city, depart_at, brand_name, boat_name, adult_price_idr, seats_left")
@@ -87,7 +87,7 @@ export async function createAiTour(formData: FormData) {
         row.origin_city === origin ||
         row.destination_city === destination,
     )
-    .slice(0, 10)
+    .slice(0, 20)
 
   let generated
   try {

@@ -117,7 +117,7 @@ export default async function AiTourPage({
               className="mt-1"
               placeholder={p.interestsPlaceholder}
               rows={3}
-              maxLength={120}
+              maxLength={240}
             />
           </div>
           <Button type="submit" className="w-max bg-coral text-white hover:bg-coral/90">
