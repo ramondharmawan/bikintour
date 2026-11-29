@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation"
 import QRCode from "qrcode"
 import { Flash } from "@/components/flash"
+import { PaymentPanel } from "@/components/payment-panel"
 import { label, rupiah, whenWita } from "@/lib/format"
 import { requireUser } from "@/lib/session"
 
@@ -31,13 +32,21 @@ export default async function BookingPage({
         <p>Biaya layanan platform {rupiah(booking.service_fee_idr)}</p>
         <p className="text-lg font-medium">Total {rupiah(booking.total_idr)}</p>
         <p>Status pesanan {label(booking.status)} · pembayaran {label(booking.payment_status)}</p>
-        {booking.payment_status === "unpaid" ? (
+        {booking.status === "pending_payment" ? (
           <p className="mt-3 text-muted-foreground">
-            Pembayaran pelanggan diterima platform. Status lunas hanya dicatat admin setelah transfer nyata masuk.
-            Tiket dan QR muncul setelah pembayaran tercatat.
+            Selesaikan pembayaran sebelum {whenWita(new Date(new Date(booking.created_at).getTime() + 30 * 60_000).toISOString())}.
+            Tiket dan QR muncul setelah pembayaran diterima.
           </p>
         ) : null}
       </div>
+      {booking.status === "pending_payment" || booking.payment_status !== "unpaid" ? (
+        <PaymentPanel
+          supabase={supabase}
+          target="booking"
+          id={booking.id}
+          due={booking.status === "pending_payment" ? { purpose: "full", amount: booking.total_idr } : null}
+        />
+      ) : null}
       <div className="space-y-3">
         {await Promise.all((items ?? []).map(async (item) => {
           const qrDataUrl =

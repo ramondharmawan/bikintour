@@ -16,6 +16,7 @@ export async function SiteHeader() {
     { href: "/paket/ai", label: dict.nav.aiPackages },
     { href: "/blog", label: "Blog" },
     { href: "/galeri", label: locale === "id" ? "Galeri" : locale === "ru" ? "Галерея" : "Gallery" },
+    { href: "/shop", label: locale === "ru" ? "Магазин" : "Shop" },
   ]
   const accountLinks = [
     ...(user ? [{ href: "/akun", label: dict.nav.account }] : []),

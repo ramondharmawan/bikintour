@@ -22,10 +22,12 @@ export const adminLinks = [
   { href: "/admin/harga", label: "Harga" },
   { href: "/admin/komisi", label: "Komisi" },
   { href: "/admin/booking", label: "Booking" },
+  { href: "/admin/pembayaran", label: "Pembayaran" },
   { href: "/admin/perubahan", label: "Perubahan" },
   { href: "/admin/settlement", label: "Settlement" },
   { href: "/admin/paket", label: "Paket" },
   { href: "/admin/blog", label: "Blog" },
   { href: "/admin/galeri", label: "Galeri" },
+  { href: "/admin/shop", label: "Shop" },
   { href: "/admin/audit", label: "Audit" },
 ]
