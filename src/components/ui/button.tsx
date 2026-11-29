@@ -70,6 +70,13 @@ function Button({
     }
   }, [pending, isSubmit])
 
+  React.useEffect(() => {
+    if (!isSubmit) return
+    const clear = () => setNavPending(false)
+    window.addEventListener("pageshow", clear)
+    return () => window.removeEventListener("pageshow", clear)
+  }, [isSubmit])
+
   const Comp = asChild ? Slot.Root : "button"
 
   return (
@@ -91,10 +98,12 @@ function Button({
         const action = form.getAttribute("action") || ""
         const native = action.startsWith("/") || action.startsWith("http")
         if (!native) return
-        queueMicrotask(() => {
+        // setTimeout, bukan microtask: microtask menonaktifkan tombol sebelum
+        // browser mengirim formulir, lalu ikon berputar tanpa permintaan masuk.
+        window.setTimeout(() => {
           if (!form.isConnected || !form.checkValidity()) return
           setNavPending(true)
-        })
+        }, 0)
       }}
     >
       {asChild ? (
