@@ -10,6 +10,8 @@ function buildCsp(nonce: string) {
     `style-src 'self' 'nonce-${nonce}'`,
     "img-src 'self' data: blob: https:",
     "font-src 'self' data:",
+    "media-src 'self'",
+    "frame-src https://www.youtube-nocookie.com",
     "connect-src 'self' https://*.supabase.co wss://*.supabase.co",
     "frame-ancestors 'none'",
     "base-uri 'self'",

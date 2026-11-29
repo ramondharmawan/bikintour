@@ -1,0 +1,8 @@
+import { ContentMedia } from "@/components/content-media"
+import { createClient } from "@/lib/supabase/server"
+export const dynamic = "force-dynamic"
+export default async function GalleryPage() {
+  const supabase = await createClient()
+  const { data, error } = await supabase.from("gallery_items").select("id,title,media_path,media_kind,youtube_id,link_url").eq("is_published", true).order("created_at", { ascending: false })
+  return <main className="mx-auto max-w-6xl space-y-8 px-4 py-10"><div><h1 className="font-display text-4xl">Galeri</h1><p className="mt-2 text-muted-foreground">Jelajahi foto dan video perjalanan.</p></div>{error ? <p>Galeri belum dapat dimuat.</p> : ["photo", "video"].map(kind => { const items = (data ?? []).filter(item => item.media_kind === kind); return <section key={kind} className="space-y-4"><h2 className="font-display text-2xl">{kind === "photo" ? "Foto" : "Video"}</h2>{!items.length ? <p className="text-muted-foreground">Belum ada {kind === "photo" ? "foto" : "video"}.</p> : <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{items.map(item => <article key={item.id} className="space-y-3 rounded-2xl border bg-card p-4">{item.link_url && kind === "photo" ? <a href={item.link_url} target="_blank" rel="noopener noreferrer" aria-label={`Buka tautan ${item.title}`}><ContentMedia path={item.media_path} kind={kind} title={item.title} youtubeId={item.youtube_id} /></a> : <ContentMedia path={item.media_path} kind={kind} title={item.title} youtubeId={item.youtube_id} />}<h3 className="font-medium">{item.title}</h3>{item.link_url && <a href={item.link_url} target="_blank" rel="noopener noreferrer" className="text-sm text-sea underline">Buka tautan</a>}</article>)}</div>}</section> })}</main>
+}
