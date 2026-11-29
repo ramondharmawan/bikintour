@@ -27,5 +27,6 @@ export const adminLinks = [
   { href: "/admin/paket", label: "Paket" },
   { href: "/admin/blog", label: "Blog" },
   { href: "/admin/galeri", label: "Galeri" },
+  { href: "/admin/shop", label: "Shop" },
   { href: "/admin/audit", label: "Audit" },
 ]

@@ -67,6 +67,13 @@ Langkah berikutnya:
 
 Tambahkan ringkasan terbaru di sini. Simpan ringkasan singkat dan hapus atau arsipkan informasi usang jika diperlukan.
 
+#### Shop produk eksternal + isi otomatis AI — 29 November 2026
+
+- Tabel `shop_products` (migrasi `20261129120000_shop_products.sql`, **belum diterapkan** ke Supabase) dengan RLS seperti blog; policy `content_media_select` dibuat ulang agar gambar produk tayang bisa dibaca publik.
+- Admin `/admin/shop`: tempel URL produk → `extractProductFromUrl` membaca halaman (JSON-LD, OpenGraph, `<img>`, teks) lewat `src/lib/safe-fetch.ts` (blok IP privat/port non-standar, cek ulang tiap redirect, batas ukuran/waktu), lalu OpenRouter menulis listing berbahasa Indonesia (`src/lib/product-extract.ts`). Gambar AI dibatasi ke kandidat dari halaman; harga AI hanya diterima bila angkanya ada di halaman. Tanpa kunci AI, form diisi dari metadata.
+- Saat simpan, gambar eksternal diunduh, dicek signature-nya, dan disalin ke bucket `content-media` (maks 6, 8 MB per gambar). Produk referral wajib `referral_url`; tombol beli memakai referral (rel `sponsored`) atau `source_url`. Ada edit, terbitkan/draf, dan hapus.
+- Publik: `/shop` dan `/shop/[slug]` dengan label afiliasi. Lint (hanya peringatan `<img>`), `tsc`, dan build berhasil; penjaga SSRF dan ekstraksi metadata diuji pada halaman nyata. Jalur OpenRouter, upload gambar ke storage, dan RLS belum diuji end-to-end (tidak ada kunci AI lokal, migrasi belum diterapkan). Situs yang merender produk dengan JavaScript atau memblokir bot (mis. sebagian marketplace) bisa gagal dibaca; admin dapat mengisi manual.
+
 #### Blog dan galeri — 29 November 2026
 
 - Dibuat halaman admin dan publik untuk artikel blog dan galeri foto/video. Media memakai bucket Supabase `content-media`; migrasi `20261129032855_blog_gallery.sql` telah diterapkan di Supabase pada 29 November 2026.
