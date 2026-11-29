@@ -21,9 +21,11 @@ jobs:
             cd /opt/bikintour
             git -c safe.directory=/opt/bikintour fetch origin main
             git -c safe.directory=/opt/bikintour reset --hard origin/main
+            systemctl stop bikintour
+            rm -rf node_modules
             npm ci
             npm run build
             chown -R bikintour:bikintour /opt/bikintour
             chmod 600 /opt/bikintour/.env
-            systemctl restart bikintour
+            systemctl start bikintour
             systemctl is-active bikintour
