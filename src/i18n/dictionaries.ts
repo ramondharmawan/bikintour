@@ -177,6 +177,15 @@ const dict = {
     common: {
       loading: "Memuat data BikinTour...",
     },
+    reviews: {
+      title: "Ulasan perjalanan",
+      average: "Rata-rata {score} dari 5 · {count} ulasan",
+      reply: "Balasan operator",
+      googleWrite: "Tulis ulasan di Google",
+      googleView: "Lihat di Google",
+      photo: "Foto ulasan",
+      card: "{score}/5 · {count} ulasan",
+    },
   },
   en: {
     nav: {
@@ -354,6 +363,15 @@ const dict = {
     common: {
       loading: "Loading BikinTour...",
     },
+    reviews: {
+      title: "Trip reviews",
+      average: "Average {score} out of 5 · {count} reviews",
+      reply: "Operator reply",
+      googleWrite: "Write a Google review",
+      googleView: "View on Google",
+      photo: "Review photo",
+      card: "{score}/5 · {count} reviews",
+    },
   },
   ru: {
     nav: {
@@ -530,6 +548,15 @@ const dict = {
     },
     common: {
       loading: "Загрузка BikinTour...",
+    },
+    reviews: {
+      title: "Отзывы о поездке",
+      average: "Средняя {score} из 5 · отзывов: {count}",
+      reply: "Ответ оператора",
+      googleWrite: "Оставить отзыв в Google",
+      googleView: "Смотреть в Google",
+      photo: "Фото отзыва",
+      card: "{score}/5 · отзывов: {count}",
     },
   },
 } as const

@@ -7,6 +7,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { getI18n } from "@/i18n/get-locale"
 import { getSession } from "@/lib/session"
 import { createAiTour } from "@/server/ai-actions"
+import { PublicReviews } from "@/components/public-reviews"
 import { CsrfField } from "@/components/csrf-field"
 
 export const dynamic = "force-dynamic"
@@ -140,6 +141,7 @@ export default async function AiTourPage({
           </ul>
         </section>
       ) : null}
+      <PublicReviews kind="ai_tour" />
     </div>
   )
 }

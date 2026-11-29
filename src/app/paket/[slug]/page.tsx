@@ -1,6 +1,7 @@
 import { PendingLink as Link } from "@/components/pending-link"
 import { notFound } from "next/navigation"
 import { CheckoutGate } from "@/components/checkout-gate"
+import { PublicReviews } from "@/components/public-reviews"
 import { Flash } from "@/components/flash"
 import { Button } from "@/components/ui/button"
 import { t } from "@/i18n/dictionaries"
@@ -33,6 +34,7 @@ export default async function PackagePage({
       <Button asChild variant="outline"><Link href="/jadwal">{dict.packages.findBoat}</Link></Button>
       <Flash error={query.error} ok={query.ok} />
       <CheckoutGate kind="tour_package" refId={data.id} back={`/paket/${slug}`} unitPrice={data.price_idr} />
+      <PublicReviews operatorId={data.operator_id} packageId={data.id} />
     </article>
   )
 }

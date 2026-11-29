@@ -10,6 +10,7 @@ import { rupiah, whenWita } from "@/lib/format"
 import { getSession } from "@/lib/session"
 import { t } from "@/i18n/dictionaries"
 import { getI18n } from "@/i18n/get-locale"
+import { PublicReviews } from "@/components/public-reviews"
 import { placeBooking } from "@/server/booking-actions"
 import { CsrfField } from "@/components/csrf-field"
 
@@ -120,6 +121,7 @@ export default async function DeparturePage({
             {s.notVerified}
           </p>
         </div>
+        <PublicReviews operatorId={trip.operator_id} />
       </article>
       <aside className="space-y-4 rounded-2xl border bg-card p-4">
         <h2 className="font-display text-2xl">{s.payTitle}</h2>

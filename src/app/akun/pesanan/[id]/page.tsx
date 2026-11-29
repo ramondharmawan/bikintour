@@ -2,7 +2,9 @@ import { notFound } from "next/navigation"
 import QRCode from "qrcode"
 import { Flash } from "@/components/flash"
 import { PaymentPanel } from "@/components/payment-panel"
+import { ReviewBox } from "@/components/review-box"
 import { label, rupiah, whenWita } from "@/lib/format"
+import { boatReviewOpen } from "@/lib/reviews"
 import { requireUser } from "@/lib/session"
 
 export const dynamic = "force-dynamic"
@@ -21,8 +23,26 @@ export default async function BookingPage({
   if (!booking || (booking.customer_id !== user.id)) notFound()
   const { data: items } = await supabase
     .from("booking_items")
-    .select("id, passenger_name, passenger_type, operator_brand, ticket_code, ticket_status, base_price_idr, service_fee_idr, customer_charge_idr, departure_id, departures(depart_at, status, routes(name))")
+    .select("id, passenger_name, passenger_type, operator_id, operator_brand, ticket_code, ticket_status, base_price_idr, service_fee_idr, customer_charge_idr, departure_id, departures(depart_at, status, routes(name))")
     .eq("booking_id", id)
+  const legs = (items ?? []).map((item) => {
+    const departure = Array.isArray(item.departures) ? item.departures[0] : item.departures
+    return { operatorId: item.operator_id, departAt: departure?.depart_at ?? null }
+  })
+  const earliest = legs.filter((leg) => leg.departAt).sort((a, b) => +new Date(a.departAt!) - +new Date(b.departAt!))[0]
+  const reviewRes = await supabase
+    .from("trip_reviews")
+    .select("id, rating, body, status, reply_body, reply_at, created_at")
+    .eq("booking_id", id)
+    .maybeSingle()
+  const ownReview = reviewRes.error ? null : reviewRes.data
+  const photoRes = ownReview
+    ? await supabase.from("trip_review_photos").select("id").eq("review_id", ownReview.id)
+    : { data: [] as Array<{ id: string }>, error: null }
+  const place = earliest?.operatorId
+    ? await supabase.from("public_operator_links").select("google_place_id").eq("id", earliest.operatorId).maybeSingle()
+    : { data: null, error: null }
+  const placeId = place.error ? null : place.data?.google_place_id
   return (
     <div className="mx-auto max-w-3xl space-y-4 px-4 py-8">
       <h1 className="font-display text-4xl">{booking.code}</h1>
@@ -75,6 +95,13 @@ export default async function BookingPage({
           )
         }))}
       </div>
+      <ReviewBox
+        bookingId={booking.id}
+        open={boatReviewOpen(booking.status, booking.payment_status, earliest?.departAt) && !reviewRes.error}
+        review={ownReview}
+        photoIds={(photoRes.data ?? []).map((photo) => photo.id)}
+        placeId={placeId}
+      />
     </div>
   )
 }

@@ -2,9 +2,11 @@ import { notFound } from "next/navigation"
 import { CsrfField } from "@/components/csrf-field"
 import { Flash } from "@/components/flash"
 import { PaymentPanel } from "@/components/payment-panel"
+import { ReviewBox } from "@/components/review-box"
 import { Button } from "@/components/ui/button"
 import { orderDue, orderKindLabel, orderStatusLabel, purposeLabel } from "@/lib/checkout"
 import { dateWita, rupiah } from "@/lib/format"
+import { orderReviewOpen } from "@/lib/reviews"
 import { requireUser } from "@/lib/session"
 import { cancelOrder } from "@/server/checkout-actions"
 
@@ -26,6 +28,23 @@ export default async function OrderPage({
   const due = orderDue(order)
   const tour = order.kind !== "shop"
   const remaining = order.total_idr - order.paid_idr
+  const reviewRes = await supabase
+    .from("trip_reviews")
+    .select("id, rating, body, status, reply_body, reply_at, created_at")
+    .eq("order_id", id)
+    .maybeSingle()
+  const ownReview = reviewRes.error ? null : reviewRes.data
+  const photoRes = ownReview
+    ? await supabase.from("trip_review_photos").select("id").eq("review_id", ownReview.id)
+    : { data: [] as Array<{ id: string }> }
+  let placeId: string | null = null
+  if (order.tour_package_id) {
+    const { data: pack } = await supabase.from("tour_packages").select("operator_id").eq("id", order.tour_package_id).maybeSingle()
+    if (pack?.operator_id) {
+      const link = await supabase.from("public_operator_links").select("google_place_id").eq("id", pack.operator_id).maybeSingle()
+      if (!link.error) placeId = link.data?.google_place_id ?? null
+    }
+  }
 
   return (
     <div className="mx-auto max-w-3xl space-y-4 px-4 py-8">
@@ -57,6 +76,13 @@ export default async function OrderPage({
           <Button type="submit" variant="ghost" className="text-destructive">Batalkan pesanan</Button>
         </form>
       )}
+      <ReviewBox
+        orderId={order.id}
+        open={orderReviewOpen(order.kind, order.status, order.travel_date) && !reviewRes.error}
+        review={ownReview}
+        photoIds={(photoRes.data ?? []).map((photo) => photo.id)}
+        placeId={placeId}
+      />
     </div>
   )
 }

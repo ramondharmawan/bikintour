@@ -107,6 +107,18 @@ export function inviteEmailHtml(brandName: string, link: string) {
   `
 }
 
+export function reviewReminderEmailHtml(person: string, title: string, link: string) {
+  const name = escapeHtml(person.split(" ")[0]?.slice(0, 40) || "")
+  const trip = escapeHtml(title.slice(0, 160))
+  const safeLink = escapeHtml(safeAppLink(link))
+  return `
+    <p>Halo ${name},</p>
+    <p>Perjalanan <strong>${trip}</strong> sudah lewat. Kalau berkenan, tulis ulasan singkat di ${escapeHtml(brand.name)}. Satu pesanan hanya satu ulasan.</p>
+    <p><a href="${safeLink}">Tulis ulasan</a></p>
+    <p>Email ini dikirim sekali. Abaikan jika Anda tidak ingin menulis.</p>
+  `
+}
+
 export function passwordResetEmailHtml(link: string) {
   const safeLink = escapeHtml(safeAppLink(link))
   return `

@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache"
 import { witaInputToIso } from "@/lib/format"
+import { googlePlaceId } from "@/lib/reviews"
 import {
   go,
   message,
@@ -142,6 +143,8 @@ export async function saveOperatorProfile(formData: FormData) {
   const id = safeUuid(formData.get("operator_id"))
   if (!id) go("/operator/profil", "Operator tidak valid.")
   const { supabase } = await requireOperatorAccess("/operator/profil", id, "profile")
+  const placeId = googlePlaceId(formData.get("google_place_id"))
+  if (placeId === undefined) go("/operator/profil", "Place ID Google tidak valid.")
   const { error } = await supabase
     .from("operators")
     .update({
@@ -152,6 +155,7 @@ export async function saveOperatorProfile(formData: FormData) {
       whatsapp: String(formData.get("whatsapp") || "").slice(0, 40),
       address: String(formData.get("address") || "").slice(0, 400),
       description: String(formData.get("description") || "").slice(0, 2000),
+      google_place_id: placeId,
     })
     .eq("id", id)
   if (error) go("/operator/profil", message(error))

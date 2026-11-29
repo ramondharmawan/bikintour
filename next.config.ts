@@ -31,7 +31,7 @@ const nextConfig: NextConfig = {
   experimental: {
     serverActions: {
       allowedOrigins: serverActionOrigins(),
-      bodySizeLimit: "5mb",
+      bodySizeLimit: "8mb",
     },
   },
   async headers() {

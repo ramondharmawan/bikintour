@@ -31,6 +31,11 @@ export default async function OperatorProfile({ searchParams }: { searchParams: 
         <Field name="whatsapp" label="WhatsApp" defaultValue={operator.whatsapp ?? ""} />
         <Field name="address" label="Alamat" defaultValue={operator.address ?? ""} />
         <div className="md:col-span-2"><Label htmlFor="description">Deskripsi</Label><Textarea id="description" name="description" defaultValue={operator.description ?? ""} /></div>
+        <div className="md:col-span-2">
+          <Label htmlFor="google_place_id">Google Place ID</Label>
+          <Input id="google_place_id" name="google_place_id" defaultValue={operator.google_place_id ?? ""} placeholder="ChIJ..." />
+          <p className="mt-1 text-xs text-muted-foreground">Dari Google Business Profile. Dipakai untuk tautan tulis ulasan di Google. Kosongkan jika tidak ada.</p>
+        </div>
         <Button type="submit" className="w-max">Simpan</Button>
       </form>
       <section className="space-y-3 rounded-2xl border bg-card p-4">

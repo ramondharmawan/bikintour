@@ -4,6 +4,7 @@ import { Card } from "@/components/ui/card"
 import { t } from "@/i18n/dictionaries"
 import { getI18n } from "@/i18n/get-locale"
 import { rupiah, whenWita } from "@/lib/format"
+import { packageReviewScores } from "@/lib/reviews"
 import { createClient } from "@/lib/supabase/server"
 
 export const dynamic = "force-dynamic"
@@ -21,12 +22,14 @@ export default async function HomePage() {
     seats_left: number
   }> | null = null
   let packages: Array<{
+    id: string
     slug: string
     title: string
     summary: string | null
     price_idr: number
     duration_label: string | null
   }> | null = null
+  let packageScores = new Map<string, { average: string; count: number; stars: string }>()
   let cities: string[] = []
   try {
     const supabase = await createClient()
@@ -37,11 +40,12 @@ export default async function HomePage() {
         .gte("depart_at", new Date().toISOString())
         .order("depart_at")
         .limit(4),
-      supabase.from("tour_packages").select("slug, title, summary, price_idr, duration_label").eq("is_published", true).limit(3),
+      supabase.from("tour_packages").select("id, slug, title, summary, price_idr, duration_label").eq("is_published", true).limit(3),
       supabase.from("ports").select("city").eq("is_active", true).order("city"),
     ])
     trips = tripRows
     packages = packageRows
+    packageScores = await packageReviewScores((packageRows ?? []).map((item) => item.id))
     cities = [...new Set((ports ?? []).map((port) => port.city))]
   } catch {
     trips = []
@@ -151,14 +155,23 @@ export default async function HomePage() {
           </Link>
         </div>
         <div className="mt-4 grid gap-3 md:grid-cols-3">
-          {(packages ?? []).map((item) => (
+          {(packages ?? []).map((item) => {
+            const score = packageScores.get(item.id)
+            return (
             <Link key={item.slug} href={`/paket/${item.slug}`} className="rounded-2xl border bg-card p-4">
               <p className="text-sm text-muted-foreground">{item.duration_label}</p>
               <h3 className="font-display text-2xl">{item.title}</h3>
               <p className="mt-2 text-sm">{item.summary}</p>
+              {score ? (
+                <p className="mt-2 text-sm text-muted-foreground">
+                  <span aria-hidden="true">{score.stars}</span>{" "}
+                  {dict.reviews.card.replace("{score}", score.average).replace("{count}", String(score.count))}
+                </p>
+              ) : null}
               <p className="mt-3 font-medium">{rupiah(item.price_idr)}</p>
             </Link>
-          ))}
+            )
+          })}
         </div>
       </section>
     </div>
