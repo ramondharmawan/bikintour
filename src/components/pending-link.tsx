@@ -1,8 +1,8 @@
 "use client"
 
 import NextLink, { useLinkStatus } from "next/link"
-import { LoaderCircle } from "lucide-react"
 import { useEffect, useRef, type ComponentProps } from "react"
+import { BrandLoader } from "@/components/brand-loader"
 import { cn } from "@/lib/utils"
 
 function LinkPendingMark() {
@@ -26,9 +26,10 @@ function LinkPendingMark() {
   }, [pending])
 
   return (
-    <span ref={mark} className={pending ? "inline-flex shrink-0" : "hidden"} aria-hidden>
-      {pending ? <LoaderCircle className="size-3.5 animate-spin" /> : null}
-    </span>
+    <>
+      <span ref={mark} className="hidden" aria-hidden />
+      {pending ? <BrandLoader /> : null}
+    </>
   )
 }
 

@@ -1,4 +1,4 @@
-import Link from "next/link"
+import { PendingLink as Link } from "@/components/pending-link"
 import { ContentMedia } from "@/components/content-media"
 import { blogExcerpt } from "@/lib/blog-document"
 import { createClient } from "@/lib/supabase/server"

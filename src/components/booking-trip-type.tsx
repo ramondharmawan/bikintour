@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation"
 import { useEffect, useState, useTransition } from "react"
-import { LoaderCircle } from "lucide-react"
+import { BrandLoader } from "@/components/brand-loader"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 import { rupiah, whenWita } from "@/lib/format"
@@ -91,7 +91,6 @@ export function BookingTripType({
               refresh("sj", "")
             }}
           >
-            {busyKey === "sj" ? <LoaderCircle className="size-4 animate-spin" aria-hidden /> : null}
             {labels.oneWay}
           </button>
           <button
@@ -107,7 +106,6 @@ export function BookingTripType({
               refresh("pp", first)
             }}
           >
-            {busyKey === "pp" ? <LoaderCircle className="size-4 animate-spin" aria-hidden /> : null}
             {labels.roundTrip}
           </button>
         </div>
@@ -146,9 +144,9 @@ export function BookingTripType({
           <input className="mt-1 h-9 w-full rounded-md border px-2" type="number" min={0} name="bayi" defaultValue={infants} />
         </label>
         <Button type="submit" variant="outline" className="col-span-3" disabled={pending} aria-busy={pending || undefined}>
-          {pending ? <LoaderCircle className="animate-spin" aria-hidden /> : null}
           {labels.recalculate}
         </Button>
+        {pending ? <BrandLoader /> : null}
       </form>
 
       {jenis === "pp" ? (

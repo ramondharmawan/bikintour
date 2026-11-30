@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { LoaderCircle } from "lucide-react"
+import { BrandLoader } from "@/components/brand-loader"
 
 export default function AppError({
   error,
@@ -54,7 +54,7 @@ export default function AppError({
           }}
           className={`inline-flex h-10 items-center gap-2 rounded-md bg-sea px-4 text-sm text-primary-foreground active:scale-[0.98] ${leaving ? "cursor-wait opacity-70" : ""}`}
         >
-          {leaving ? <LoaderCircle className="size-4 animate-spin" aria-hidden /> : null}
+          {leaving ? <BrandLoader /> : null}
           Ke halaman masuk
         </a>
       </div>

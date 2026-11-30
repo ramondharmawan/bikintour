@@ -1,6 +1,7 @@
 "use client"
 
-import { ChevronDown, LoaderCircle } from "lucide-react"
+import { ChevronDown } from "lucide-react"
+import { BrandLoader } from "@/components/brand-loader"
 import { usePathname } from "next/navigation"
 import { useEffect, useState } from "react"
 import { localeLabels, locales, type Locale } from "@/i18n/config"
@@ -38,11 +39,8 @@ export function LanguageSwitcher({ locale, compact = false }: { locale: Locale; 
           </option>
         ))}
       </select>
-      {busy ? (
-        <LoaderCircle className="pointer-events-none absolute right-2 size-3.5 animate-spin text-muted-foreground" aria-hidden />
-      ) : (
-        <ChevronDown className="pointer-events-none absolute right-2 size-3.5 text-muted-foreground" aria-hidden />
-      )}
+      <ChevronDown className="pointer-events-none absolute right-2 size-3.5 text-muted-foreground" aria-hidden />
+      {busy ? <BrandLoader /> : null}
     </label>
   )
 }

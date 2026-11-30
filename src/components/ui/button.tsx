@@ -3,7 +3,7 @@
 import * as React from "react"
 import { useFormStatus } from "react-dom"
 import { cva, type VariantProps } from "class-variance-authority"
-import { LoaderCircle } from "lucide-react"
+import { BrandLoader } from "@/components/brand-loader"
 import { cn } from "@/lib/utils"
 import { Slot } from "radix-ui"
 
@@ -110,7 +110,7 @@ function Button({
         children
       ) : (
         <>
-          {busy ? <LoaderCircle className="animate-spin" aria-hidden /> : null}
+          {busy ? <BrandLoader /> : null}
           {children}
         </>
       )}

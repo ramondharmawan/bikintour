@@ -1,4 +1,4 @@
-import Link from "next/link"
+import { PendingLink as Link } from "@/components/pending-link"
 import { CsrfField } from "@/components/csrf-field"
 import { OrderCheckoutForm } from "@/components/order-checkout-form"
 import { Button } from "@/components/ui/button"

@@ -117,6 +117,22 @@
   --sidebar-ring: oklch(0.553 0.013 58.071);
 }
 
+@keyframes brand-hover {
+  0%, 100% { transform: translateY(0) rotate(-8deg); }
+  35% { transform: translateY(-14px) rotate(7deg); }
+  60% { transform: translateY(-3px) rotate(-4deg); }
+  82% { transform: translateY(-16px) rotate(5deg); }
+}
+@keyframes brand-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-7px); }
+}
+.brand-loader-mark { animation: brand-hover 1.2s cubic-bezier(0.45, 0, 0.55, 1) infinite; }
+.brand-loader-word { animation: brand-bob 1.2s cubic-bezier(0.45, 0, 0.55, 1) infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .brand-loader-mark, .brand-loader-word { animation: none; }
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
