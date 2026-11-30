@@ -1,5 +1,8 @@
 "use server"
 
+import { claimContentFiles } from "@/server/content-actions"
+import { mediaKind } from "@/lib/blog-document"
+import { parsePackageMedia } from "@/lib/package-media"
 import { brand } from "@/lib/brand"
 import {
   appBaseUrl,
@@ -146,23 +149,61 @@ export async function markSettlementPaid(formData: FormData) {
 }
 
 export async function savePackage(formData: FormData) {
-  await requireCsrf(formData, "/admin/paket")
-  const { supabase } = await requirePlatformStaff("/admin/paket")
-  const title = String(formData.get("title") || "").slice(0, 160)
+  const page = "/admin/paket"
+  await requireCsrf(formData, page)
+  const { supabase, user } = await requirePlatformStaff(page)
+  const fresh: string[] = []
+  const fail = async (text: string): Promise<never> => {
+    if (fresh.length) await supabase.storage.from("content-media").remove([...new Set(fresh)])
+    go(page, text)
+  }
+  const title = String(formData.get("title") || "").trim().slice(0, 160)
+  if (!title) return await fail("Isi judul paket.")
+  const cover = String(formData.get("cover_path") || "").trim()
+  const raw = String(formData.get("media") || "[]")
+  if (raw.length > 20000) return await fail("Media paket terlalu banyak.")
+  let parsed: unknown = null
+  try { parsed = JSON.parse(raw) } catch { return await fail("Media paket tidak valid.") }
+  const media = parsePackageMedia(parsed)
+  if (!media.ok) return await fail(media.error)
+  const wanted = new Map<string, "photo" | "video">()
+  if (cover) {
+    if (mediaKind(cover) !== "photo") return await fail("Foto utama harus berupa gambar.")
+    wanted.set(cover, "photo")
+  }
+  for (const item of media.items) {
+    if (!item.path) continue
+    const existing = wanted.get(item.path)
+    if (existing && existing !== item.kind) return await fail("Jenis berkas tidak sesuai.")
+    wanted.set(item.path, item.kind)
+  }
+  try {
+    fresh.push(...await claimContentFiles(formData, supabase, user.id, wanted))
+  } catch (error) {
+    return await fail(error instanceof Error ? error.message : "Berkas tidak valid.")
+  }
   const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60)
-  const operator = safeUuid(formData.get("operator_id")) || null
-  const { error } = await supabase.from("tour_packages").insert({
-    operator_id: operator,
+  const inserted = await supabase.from("tour_packages").insert({
+    operator_id: safeUuid(formData.get("operator_id")) || null,
     title,
-    slug: `${slug || "paket"}-${Math.random().toString(36).slice(2, 6)}`,
+    slug: `${slug || "paket"}-${crypto.randomUUID().slice(0, 8)}`,
     summary: String(formData.get("summary") || "").slice(0, 400),
     description: String(formData.get("description") || "").slice(0, 4000),
     price_idr: Math.min(50_000_000, Math.max(0, Number(formData.get("price_idr") || 0))),
     duration_label: String(formData.get("duration_label") || "").slice(0, 60),
+    cover_path: cover || null,
     is_published: formData.get("is_published") === "on",
-  })
-  if (error) go("/admin/paket", message(error))
-  go("/admin/paket", undefined, "Paket tersimpan di katalog yang sama dengan situs publik.")
+  }).select("id").single()
+  if (inserted.error || !inserted.data) return await fail(message(inserted.error))
+  if (media.items.length) {
+    const rows = media.items.map((item, index) => ({ package_id: inserted.data.id, path: item.path, kind: item.kind, youtube_id: item.youtubeId, position: index }))
+    const assets = await supabase.from("tour_package_media").insert(rows)
+    if (assets.error) {
+      await supabase.from("tour_packages").delete().eq("id", inserted.data.id)
+      return await fail(message(assets.error))
+    }
+  }
+  go(page, undefined, "Paket tersimpan di katalog yang sama dengan situs publik.")
 }
 
 export async function reviewDocument(formData: FormData) {

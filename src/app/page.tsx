@@ -1,4 +1,5 @@
 import { PendingLink as Link } from "@/components/pending-link"
+import { ContentMedia } from "@/components/content-media"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { t } from "@/i18n/dictionaries"
@@ -28,6 +29,7 @@ export default async function HomePage() {
     summary: string | null
     price_idr: number
     duration_label: string | null
+    cover_path: string | null
   }> | null = null
   let packageScores = new Map<string, { average: string; count: number; stars: string }>()
   let cities: string[] = []
@@ -40,7 +42,7 @@ export default async function HomePage() {
         .gte("depart_at", new Date().toISOString())
         .order("depart_at")
         .limit(4),
-      supabase.from("tour_packages").select("id, slug, title, summary, price_idr, duration_label").eq("is_published", true).limit(3),
+      supabase.from("tour_packages").select("id, slug, title, summary, price_idr, duration_label, cover_path").eq("is_published", true).limit(3),
       supabase.from("ports").select("city").eq("is_active", true).order("city"),
     ])
     trips = tripRows
@@ -158,7 +160,9 @@ export default async function HomePage() {
           {(packages ?? []).map((item) => {
             const score = packageScores.get(item.id)
             return (
-            <Link key={item.slug} href={`/paket/${item.slug}`} className="rounded-2xl border bg-card p-4">
+            <Link key={item.slug} href={`/paket/${item.slug}`} className="overflow-hidden rounded-2xl border bg-card">
+              {item.cover_path ? <ContentMedia path={item.cover_path} kind="photo" title={item.title} /> : null}
+              <div className="p-4">
               <p className="text-sm text-muted-foreground">{item.duration_label}</p>
               <h3 className="font-display text-2xl">{item.title}</h3>
               <p className="mt-2 text-sm">{item.summary}</p>
@@ -169,6 +173,7 @@ export default async function HomePage() {
                 </p>
               ) : null}
               <p className="mt-3 font-medium">{rupiah(item.price_idr)}</p>
+              </div>
             </Link>
             )
           })}

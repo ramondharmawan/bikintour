@@ -1,4 +1,5 @@
 import { PendingLink as Link } from "@/components/pending-link"
+import { ContentMedia } from "@/components/content-media"
 import { Button } from "@/components/ui/button"
 import { getI18n } from "@/i18n/get-locale"
 import { rupiah } from "@/lib/format"
@@ -16,11 +17,12 @@ export default async function PackagesPage() {
     summary: string | null
     price_idr: number
     duration_label: string | null
+    cover_path: string | null
   }> | null = []
   let scores = new Map<string, { average: string; count: number; stars: string }>()
   try {
     const supabase = await createClient()
-    const result = await supabase.from("tour_packages").select("id, slug, title, summary, price_idr, duration_label").eq("is_published", true).order("title")
+    const result = await supabase.from("tour_packages").select("id, slug, title, summary, price_idr, duration_label, cover_path").eq("is_published", true).order("title")
     data = result.data
     scores = await packageReviewScores((data ?? []).map((item) => item.id))
   } catch {
@@ -42,7 +44,9 @@ export default async function PackagesPage() {
         {(data ?? []).map((item) => {
           const score = scores.get(item.id)
           return (
-          <Link key={item.slug} href={`/paket/${item.slug}`} className="rounded-2xl border bg-card p-4">
+          <Link key={item.slug} href={`/paket/${item.slug}`} className="overflow-hidden rounded-2xl border bg-card">
+            {item.cover_path ? <ContentMedia path={item.cover_path} kind="photo" title={item.title} /> : null}
+            <div className="p-4">
             <p className="text-sm text-muted-foreground">{item.duration_label}</p>
             <h2 className="font-display text-2xl">{item.title}</h2>
             <p className="mt-2 text-sm">{item.summary}</p>
@@ -53,6 +57,7 @@ export default async function PackagesPage() {
               </p>
             ) : null}
             <p className="mt-3 font-medium">{rupiah(item.price_idr)}</p>
+            </div>
           </Link>
           )
         })}

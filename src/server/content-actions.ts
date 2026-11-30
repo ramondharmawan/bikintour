@@ -12,7 +12,8 @@ function link(value: FormDataEntryValue | null) {
 }
 
 function contentPage(form: FormData) {
-  return form.get("page") === "/admin/blog" ? "/admin/blog" : "/admin/galeri"
+  const page = String(form.get("page") || "")
+  return page === "/admin/blog" || page === "/admin/paket" ? page : "/admin/galeri"
 }
 
 export async function prepareContentUpload(form: FormData) {
@@ -60,21 +61,26 @@ async function uploadedMedia(form: FormData, supabase: StaffClient, userId: stri
 }
 
 async function referencedPaths(supabase: StaffClient, paths: string[]) {
-  if (!paths.length) return { gallery: new Map<string, string>(), blog: new Set<string>() }
-  const [gallery, covers, legacy, assets] = await Promise.all([
+  if (!paths.length) return { gallery: new Map<string, string>(), blog: new Set<string>(), packages: new Set<string>() }
+  const [gallery, covers, legacy, assets, packageCovers, packageMedia] = await Promise.all([
     supabase.from("gallery_items").select("media_path,media_kind").in("media_path", paths),
     supabase.from("blog_posts").select("cover_path").in("cover_path", paths),
     supabase.from("blog_posts").select("media_path").in("media_path", paths),
     supabase.from("blog_post_assets").select("path").in("path", paths),
+    supabase.from("tour_packages").select("cover_path").in("cover_path", paths),
+    supabase.from("tour_package_media").select("path").in("path", paths),
   ])
-  if (gallery.error || covers.error || legacy.error || assets.error) throw new Error("Media tidak dapat diperiksa.")
+  if (gallery.error || covers.error || legacy.error || assets.error || packageCovers.error || packageMedia.error) throw new Error("Media tidak dapat diperiksa.")
   const galleryMap = new Map<string, string>()
   for (const row of gallery.data ?? []) if (row.media_path && row.media_kind) galleryMap.set(row.media_path, row.media_kind)
   const blog = new Set<string>()
   for (const row of covers.data ?? []) if (row.cover_path) blog.add(row.cover_path)
   for (const row of legacy.data ?? []) if (row.media_path) blog.add(row.media_path)
   for (const row of assets.data ?? []) if (row.path) blog.add(row.path)
-  return { gallery: galleryMap, blog }
+  const packages = new Set<string>()
+  for (const row of packageCovers.data ?? []) if (row.cover_path) packages.add(row.cover_path)
+  for (const row of packageMedia.data ?? []) if (row.path) packages.add(row.path)
+  return { gallery: galleryMap, blog, packages }
 }
 
 export async function saveGallery(form: FormData) {
@@ -164,15 +170,32 @@ export async function saveBlog(form: FormData) {
   go(page, undefined, "Artikel berhasil disimpan.")
 }
 
+export async function claimContentFiles(form: FormData, supabase: StaffClient, userId: string, wanted: Map<string, "photo" | "video">) {
+  const refs = await referencedPaths(supabase, [...wanted.keys()])
+  const fresh: string[] = []
+  for (const [path, kind] of wanted) {
+    const galleryKind = refs.gallery.get(path)
+    if (galleryKind) {
+      if (galleryKind !== kind || mediaKind(path) !== kind) throw new Error("Jenis berkas tidak sesuai.")
+      continue
+    }
+    if (refs.blog.has(path) || refs.packages.has(path)) throw new Error("Berkas ini hanya ada di konten lain.")
+    const media = await uploadedMedia(form, supabase, userId, path)
+    if (!media || media.kind !== kind) throw new Error("Jenis berkas tidak sesuai.")
+    fresh.push(path)
+  }
+  return fresh
+}
+
 export async function discardBlogUploads(form: FormData) {
-  const page = "/admin/blog"
+  const page = form.get("page") === "/admin/paket" ? "/admin/paket" : "/admin/blog"
   await requireCsrf(form, page)
   const { supabase, user } = await requirePlatformStaff(page)
   const paths = [...new Set(String(form.get("paths") || "").split(",").map((item) => item.trim()).filter(Boolean))]
   if (!paths.length || paths.length > 21) return
   try {
     const refs = await referencedPaths(supabase, paths)
-    const removable = paths.filter((path) => path.startsWith(`${user.id}-`) && !refs.gallery.has(path) && !refs.blog.has(path))
+    const removable = paths.filter((path) => path.startsWith(`${user.id}-`) && !refs.gallery.has(path) && !refs.blog.has(path) && !refs.packages.has(path))
     if (removable.length) await supabase.storage.from("content-media").remove(removable)
   } catch { return }
 }

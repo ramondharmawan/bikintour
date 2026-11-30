@@ -7,7 +7,7 @@
     "build": "next build --turbopack",
     "start": "next start",
     "lint": "eslint",
-    "test": "node --experimental-strip-types --test src/lib/blog-document.test.ts"
+    "test": "node --experimental-strip-types --test src/lib/blog-document.test.ts src/lib/package-media.test.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

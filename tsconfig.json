@@ -23,5 +23,5 @@
     }
   },
   "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", ".next/types/**/*.ts"],
-  "exclude": ["node_modules", "src/lib/blog-document.test.ts"]
+  "exclude": ["node_modules", "src/lib/blog-document.test.ts", "src/lib/package-media.test.ts"]
 }

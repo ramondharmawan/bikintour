@@ -1,39 +1,28 @@
 import { Flash } from "@/components/flash"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Textarea } from "@/components/ui/textarea"
+import { PackageForm } from "@/components/package-form"
+import { readCsrfCookie } from "@/lib/csrf"
 import { requirePlatform } from "@/lib/session"
-import { savePackage } from "@/server/admin-actions"
-import { CsrfField } from "@/components/csrf-field"
 
 export const dynamic = "force-dynamic"
 
 export default async function AdminPackages({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const query = await searchParams
   const { supabase } = await requirePlatform()
-  const [{ data: operators }, { data: packages }] = await Promise.all([
+  const csrf = await readCsrfCookie()
+  const [{ data: operators, error: operatorError }, { data: packages, error }, gallery] = await Promise.all([
     supabase.from("operators").select("id, brand_name").order("brand_name"),
-    supabase.from("tour_packages").select("id, title, is_published, price_idr").order("title"),
+    supabase.from("tour_packages").select("id, title, is_published, price_idr, cover_path").order("title"),
+    supabase.from("gallery_items").select("id,title,media_path,media_kind,youtube_id,is_published").order("created_at", { ascending: false }),
   ])
   return (
     <div className="space-y-4">
-      <h1 className="font-display text-3xl">Paket dan konten</h1>
-      <Flash error={query.error} ok={query.ok} />
-      <form action={savePackage} className="grid gap-2 rounded-2xl border bg-card p-4">
-        <CsrfField />
-        <select name="operator_id" className="h-10 rounded-md border bg-background px-2">
-          <option value="">Paket platform, tanpa operator</option>
-          {(operators ?? []).map((operator) => <option key={operator.id} value={operator.id}>{operator.brand_name}</option>)}
-        </select>
-        <Input name="title" placeholder="Judul" required />
-        <Input name="summary" placeholder="Ringkas" required />
-        <Textarea name="description" placeholder="Isi" required />
-        <Input name="price_idr" type="number" min={0} required />
-        <Input name="duration_label" placeholder="Durasi" />
-        <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="is_published" defaultChecked /> Tayang di situs</label>
-        <Button type="submit" className="w-max">Simpan paket</Button>
-      </form>
-      {(packages ?? []).map((item) => <p key={item.id} className="text-sm">{item.title} · {item.is_published ? "tayang" : "draf"}</p>)}
+      <div>
+        <h1 className="font-display text-3xl">Paket dan konten</h1>
+        <p className="mt-1 text-sm text-muted-foreground">Tambahkan foto utama serta foto atau video pengalaman agar calon tamu melihat preview tur.</p>
+      </div>
+      <Flash error={query.error || error?.message || operatorError?.message || gallery.error?.message} ok={query.ok} />
+      <PackageForm csrf={csrf} operators={operators ?? []} gallery={gallery.data ?? []} />
+      {(packages ?? []).map((item) => <p key={item.id} className="text-sm">{item.title} · {item.is_published ? "tayang" : "draf"}{item.cover_path ? " · ada foto utama" : ""}</p>)}
     </div>
   )
 }
